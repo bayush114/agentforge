@@ -17,4 +17,8 @@ Reproduce the batch case using the README demo. The label case exercised the int
 
 [GitHub Actions run 51862434742](https://github.com/bayush114/agentforge/actions/runs/51862434742) passed on macOS 15 and Ubuntu 24.04 at `9d984257d880ab451c05f685db0e519456dae954`. The Mac suite passed 16 tests locally. Four sandbox-specific tests are skipped on Linux.
 
-The retry integration case injects an incorrect response followed by a valid response, then uses real Git and sandboxed Python tests. The successful live runs solved their tasks on the first proposal after prompt revision. Live recovery after a failed proposal remains unproven. No hosted model or user repository is needed in CI.
+The retry integration case injects an incorrect response followed by a valid response, then uses real Git and sandboxed Python tests. The successful live runs solved their tasks on the first proposal after prompt revision. No hosted model or user repository is needed in CI.
+
+## Live retry with a seeded failure
+
+The optional `test_live.py` check injects one deliberately incorrect edit, `count // size + 1`. It fails both empty and exact batches. The test checks that real assertion failures reach the second request, then calls the local MLX model once. On the development Mac, Qwen proposed `(count + size - 1) // size`, passed all four cases and applied the change in the temporary repository. The check took 10.52 seconds. The first proposal is a fixture, not a model generation. CI skips this check by default.

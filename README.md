@@ -74,7 +74,11 @@ See [design, model choice and trust boundaries](docs/architecture.md) and [valid
 python3.13 -m unittest discover -s tests -v
 ```
 
-The suite needs only Python and Git. CI runs on Ubuntu and macOS with scripted model responses. The macOS job also starts real sandboxed processes. CI never downloads model weights. Use the demo for a live inference check.
+The suite needs only Python and Git. CI runs on Ubuntu and macOS with scripted model responses. The macOS job also starts real sandboxed processes. CI never downloads model weights. Use the demo for a live inference check. To exercise a forced first failure followed by one real model retry on the fixed synthetic task, run
+
+```sh
+AGENTFORGE_LIVE=1 .venv/bin/python -m unittest discover -s tests -p test_live.py
+```
 
 ## Scope
 
