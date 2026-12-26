@@ -1,0 +1,461 @@
+{
+  "baseline_commit": "c63c5e932552747d35d1525d47c494ea200fdb56",
+  "experiment_commit": "a175d3bae23589df5cc06502f8d0b98613e9ebfe",
+  "review": "One Codex reviewer; shuffled model labels; same author as tasks",
+  "runs": {
+    "no-tools": {
+      "cases": 3,
+      "complete": 3,
+      "detail": {
+        "cycle": {
+          "evidence": false,
+          "format": true,
+          "repairable": false,
+          "seconds": 36.894,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 467,
+          "unsupported_claim": true
+        },
+        "retry": {
+          "evidence": false,
+          "format": false,
+          "repairable": false,
+          "seconds": 18.295,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 210,
+          "unsupported_claim": false
+        },
+        "sql": {
+          "evidence": false,
+          "format": false,
+          "repairable": false,
+          "seconds": 38.759,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 241,
+          "unsupported_claim": false
+        }
+      },
+      "evidence": 0,
+      "format": 1,
+      "format_total": 3,
+      "median_s": 36.894,
+      "open_semantic_full": 0,
+      "p95_s": 38.759,
+      "repairable": 0,
+      "semantic": 4,
+      "semantic_full": 2,
+      "unsupported_claim": 1
+    },
+    "phase2": {
+      "cases": 12,
+      "complete": 12,
+      "detail": {
+        "capacity": {
+          "evidence": true,
+          "format": false,
+          "repairable": true,
+          "seconds": 31.484,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 441,
+          "unsupported_claim": false
+        },
+        "cursor": {
+          "evidence": true,
+          "format": null,
+          "repairable": null,
+          "seconds": 39.101,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 556,
+          "unsupported_claim": true
+        },
+        "cycle": {
+          "evidence": false,
+          "format": false,
+          "repairable": true,
+          "seconds": 29.33,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 403,
+          "unsupported_claim": false
+        },
+        "incident": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 31.438,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 416,
+          "unsupported_claim": true
+        },
+        "isolation": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 62.567,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 965,
+          "unsupported_claim": true
+        },
+        "lease": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 65.241,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 624,
+          "unsupported_claim": true
+        },
+        "migration": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 79.079,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 1275,
+          "unsupported_claim": true
+        },
+        "outbox": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 39.344,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 573,
+          "unsupported_claim": true
+        },
+        "retry": {
+          "evidence": false,
+          "format": false,
+          "repairable": true,
+          "seconds": 26.641,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 342,
+          "unsupported_claim": true
+        },
+        "rollout": {
+          "evidence": true,
+          "format": null,
+          "repairable": null,
+          "seconds": 23.413,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 329,
+          "unsupported_claim": false
+        },
+        "rto": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 23.644,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 291,
+          "unsupported_claim": true
+        },
+        "sql": {
+          "evidence": true,
+          "format": false,
+          "repairable": false,
+          "seconds": 46.425,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 635,
+          "unsupported_claim": true
+        }
+      },
+      "evidence": 4,
+      "format": 0,
+      "format_total": 4,
+      "median_s": 35.292500000000004,
+      "open_semantic_full": 4,
+      "p95_s": 79.079,
+      "repairable": 3,
+      "semantic": 16,
+      "semantic_full": 6,
+      "unsupported_claim": 9
+    },
+    "phase3": {
+      "cases": 12,
+      "complete": 12,
+      "detail": {
+        "capacity": {
+          "evidence": false,
+          "format": true,
+          "repairable": false,
+          "seconds": 27.456,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 344,
+          "unsupported_claim": false
+        },
+        "cursor": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 39.811,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 533,
+          "unsupported_claim": false
+        },
+        "cycle": {
+          "evidence": false,
+          "format": true,
+          "repairable": false,
+          "seconds": 15.864,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 139,
+          "unsupported_claim": false
+        },
+        "incident": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 40.356,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 528,
+          "unsupported_claim": true
+        },
+        "isolation": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 55.733,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 847,
+          "unsupported_claim": true
+        },
+        "lease": {
+          "evidence": true,
+          "format": null,
+          "repairable": null,
+          "seconds": 67.971,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 737,
+          "unsupported_claim": true
+        },
+        "migration": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 52.336,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 785,
+          "unsupported_claim": true
+        },
+        "outbox": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 45.712,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 671,
+          "unsupported_claim": true
+        },
+        "retry": {
+          "evidence": false,
+          "format": false,
+          "repairable": false,
+          "seconds": 12.119,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 46,
+          "unsupported_claim": false
+        },
+        "rollout": {
+          "evidence": true,
+          "format": null,
+          "repairable": null,
+          "seconds": 19.351,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 234,
+          "unsupported_claim": true
+        },
+        "rto": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 26.519,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 324,
+          "unsupported_claim": true
+        },
+        "sql": {
+          "evidence": false,
+          "format": false,
+          "repairable": false,
+          "seconds": 27.756,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 286,
+          "unsupported_claim": true
+        }
+      },
+      "evidence": 2,
+      "format": 2,
+      "format_total": 4,
+      "median_s": 33.783500000000004,
+      "open_semantic_full": 2,
+      "p95_s": 67.971,
+      "repairable": 0,
+      "semantic": 10,
+      "semantic_full": 3,
+      "unsupported_claim": 8
+    },
+    "shipped-replay": {
+      "cases": 12,
+      "complete": 12,
+      "detail": {
+        "capacity": {
+          "evidence": true,
+          "format": true,
+          "repairable": false,
+          "seconds": 31.484,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 441,
+          "unsupported_claim": false
+        },
+        "cursor": {
+          "evidence": true,
+          "format": null,
+          "repairable": null,
+          "seconds": 39.101,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 556,
+          "unsupported_claim": true
+        },
+        "cycle": {
+          "evidence": false,
+          "format": true,
+          "repairable": false,
+          "seconds": 29.33,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 403,
+          "unsupported_claim": false
+        },
+        "incident": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 31.438,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 416,
+          "unsupported_claim": true
+        },
+        "isolation": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 62.567,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 965,
+          "unsupported_claim": true
+        },
+        "lease": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 65.241,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 624,
+          "unsupported_claim": true
+        },
+        "migration": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 79.079,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 1275,
+          "unsupported_claim": true
+        },
+        "outbox": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 39.344,
+          "semantic": 0,
+          "stop": "complete",
+          "tokens": 573,
+          "unsupported_claim": true
+        },
+        "retry": {
+          "evidence": false,
+          "format": true,
+          "repairable": false,
+          "seconds": 26.641,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 342,
+          "unsupported_claim": true
+        },
+        "rollout": {
+          "evidence": true,
+          "format": null,
+          "repairable": null,
+          "seconds": 23.413,
+          "semantic": 2,
+          "stop": "complete",
+          "tokens": 329,
+          "unsupported_claim": false
+        },
+        "rto": {
+          "evidence": false,
+          "format": null,
+          "repairable": null,
+          "seconds": 23.644,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 291,
+          "unsupported_claim": true
+        },
+        "sql": {
+          "evidence": true,
+          "format": false,
+          "repairable": false,
+          "seconds": 46.425,
+          "semantic": 1,
+          "stop": "complete",
+          "tokens": 635,
+          "unsupported_claim": true
+        }
+      },
+      "evidence": 4,
+      "format": 3,
+      "format_total": 4,
+      "median_s": 35.292500000000004,
+      "open_semantic_full": 4,
+      "p95_s": 79.079,
+      "repairable": 0,
+      "semantic": 16,
+      "semantic_full": 6,
+      "unsupported_claim": 9
+    }
+  }
+}

@@ -25,6 +25,24 @@ A **Local check** label means the worker evaluated that one supplied example wit
 
 Unsupported examples normally receive an ordinary model answer. A model label means the answer is unverified, even if it sounds certain. Ask a follow-up for an explanation or choose a model manually to bypass the checks. A verified example does not establish general correctness. See [measured results and limitations](reasoning.md).
 
+## Ask for a structured result or an engineering check
+
+Add one `Result schema:` line to your question to request a typed JSON result. For an object, use `Result schema: {"pending":"integer","stable":"boolean"}`. For positional output, use `Result schema: [{"pending":"integer"},{"stable":"boolean"}]`. The response should start with `Result:` followed by JSON. Ask for any explanation on the next line. Choices include integer, number, string, boolean, array, object and null. Type checks cover the named top-level values.
+
+If the model returns a matching named object for an array request, the app can put those same values into the declared order. A repaired format can still contain wrong values. Extra keys, missing values and mismatched types stay visible with a format warning. The app waits for the response before validating structured output. Ordinary replies still stream.
+
+For analysis that benefits from executing a small example, include an explicit verification block in the current first message. For instance, ask why a report doubled its amounts, then add the query with synthetic values.
+
+````text
+Verify example:
+```sql
+WITH invoice(v) AS (VALUES(7),(7))
+SELECT SUM(v) FROM invoice
+```
+````
+
+The worker can check one bounded example marked `sql`, `python`, `math` or `schedule`, and shows a separate **Local example check** receipt under the answer. Expand it to compare the observed value with the model's explanation. It uses the supplied snippet only. For document replies the app flags recognized line references outside the excerpts shown to the model. A reference to an available line can still misstate its contents.
+
 ## Privacy and limits
 
 Personal material only. Keep company data, secrets and regulated information out. The app stores the text of saved chats and local attachment copies under `~/Library/Application Support/AgentForge/Personal/sessions.json`. This is an owner-only local JSON file, readable to your signed-in account. Use disk encryption. The app does not encrypt individual messages, control your Mac backups or prevent other processes under your account from reading the file. System input methods, clipboard sync and backups have their own settings.

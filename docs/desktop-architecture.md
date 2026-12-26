@@ -54,6 +54,12 @@ The [installer](../pilot/setup_native.py) verifies exact artifact sizes and SHA-
 
 The adapter renders the pinned GGUF template in an immutable Jinja sandbox, memory-maps weights without locking them, uses a 128-token batch and clears the KV cache between requests. One model per worker. Normal interpreter exit frees sampler, batch, context, model and backend. Forced cancellation relies on process exit. The GPT-OSS adapter withholds output until a Harmony final channel and suppresses subsequent non-final channels. Hidden generation still counts toward the limit.
 
+## Evidence in a single reasoning call
+
+The worker can add one scoped observation from a current-turn `Verify example:` block. It sends the supplied snippet through the same bounded verifier used for standalone checks. The client shows the receipt separately and leaves the original Phase 2 prompts intact. History and attachments cannot supply verifier instructions. When a model cites document lines, the worker can flag recognized citations outside the lines included in its final prompt. This is a bound check for the reference, with factual interpretation left to the reader.
+
+The optional Result schema line declares a named object or a positional list of named fields with types. The worker bounds the schema, buffers the visible answer, validates strict JSON without duplicate keys and can reorder exact named values into their declared positions, including from an array of one-key objects. An absent value, changed type or unexpected key causes a visible format warning. Only formatting is verified here. Neither path changes the worker's request, token, memory or time limits.
+
 ## Boundaries and extension
 
 - The worker receives a small environment allowlist and a read-only macOS sandbox profile. Network, child processes and file writes are denied. Runtime reads are scoped to system locations, the app resources, the dedicated Python environment and two model directories. Environment paths and model caches must be trusted. Sandbox startup failure stops inference. There is no unsandboxed fallback.

@@ -113,6 +113,10 @@ def run_batch(app, cases, no_verify):
                         row.update(role=event["role"], model=event["model"])
                     if "ready" in event:
                         row["note"] = event["note"]
+                    if "verification" in event:
+                        row["verified_example"] = True
+                    if "citations" in event:
+                        row["citation_warning"] = True
                     if "delta" in event:
                         if row["first_s"] is None and event["delta"].strip():
                             row["first_s"] = round(monotonic() - start, 3)

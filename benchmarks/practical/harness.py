@@ -98,6 +98,15 @@ def local(port, model):
         print(json.dumps(row), flush=True)
 
 
+def replay_format(path):
+    cases = {q["id"]: q for q in questions()}
+    for row in checked_rows(path, set(cases)):
+        spec = contract(cases[row["id"]]["question"])
+        if spec and row["stop"] == "complete":
+            row["answer"], row["format"] = normalize(row["answer"], spec)
+        print(json.dumps(row))
+
+
 def import_claude(directory):
     """Convert complete offline Messages API exports. Never collect thinking blocks."""
     known = {q["id"] for q in questions()}
@@ -247,6 +256,8 @@ def main():
     cli = argparse.ArgumentParser()
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("export")
+    replay = commands.add_parser("replay-format")
+    replay.add_argument("run", type=Path)
     claude = commands.add_parser("import-claude")
     claude.add_argument("directory", type=Path)
     loopback = commands.add_parser("local-server")
@@ -262,6 +273,8 @@ def main():
     if args.command == "export":
         for request in export():
             print(json.dumps(request))
+    elif args.command == "replay-format":
+        replay_format(args.run)
     elif args.command == "import-claude":
         import_claude(args.directory)
     elif args.command == "local-server":
