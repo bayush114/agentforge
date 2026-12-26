@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from . import workspace
+from .diagnostics import ensure_visible, focus
 from .model import REVISION
 from .runner import run_tests
 
@@ -103,6 +104,7 @@ def execute(
     *,
     attempts=2,
     runner=None,
+    regressions=None,
     suite=None,
     revision=REVISION,
     logs=None,
@@ -115,11 +117,14 @@ def execute(
         log("approval", action=action, accepted=accepted)
         return accepted
 
-    def check(files, attempt):
+    def check(files, attempt, selected=None):
+        selected = selected or tests
         result = (
-            runner(files, tests) if runner else run_tests(files, tests, suite=suite)
+            runner(files, selected)
+            if runner
+            else run_tests(files, selected, suite=suite)
         )
-        log("tests", attempt=attempt, status=result.status, suite=suite)
+        log("tests", attempt=attempt, status=result.status, suite=suite, files=selected)
         print("Test status:", result.status)
         display(result.detail)
         return result
@@ -138,6 +143,8 @@ def execute(
         ):
             raise ValueError("Choose 1–3 attempts and a short non-sensitive task")
         root = root.resolve()
+        regressions = list(regressions or [])
+        context = [*context, *regressions]
         head, files = before = workspace.snapshot(root, target, tests, context)
         names = workspace.targets(target)
         suite = suite or ("node" if names[0].endswith(".ts") else "unittest")
@@ -159,6 +166,8 @@ def execute(
             "Tests:",
             suite,
             *tests,
+            "Regression checks:",
+            *regressions,
             "Context:",
             *context,
         )
@@ -167,16 +176,41 @@ def execute(
         baseline = check(files, 0)
         request = {
             "task": task,
-            "editable": {n: files[n] for n in names},
-            "read_only": {n: files[n] for n in tests + context},
+            "editable": {},
+            "read_only": {},
             "baseline": baseline.detail or baseline.status,
         }
+        diagnostic = baseline.detail
         attempted = {}
         for attempt in range(1, attempts + 1):
             log("generation", attempt=attempt)
+            snippets, definitions = focus(
+                files, names, [*tests, *regressions], task, diagnostic
+            )
+            visible = {n: snippets[n] for n in names}
+            request["editable"] = visible
+            request["read_only"] = {
+                n: s for n, s in snippets.items() if n not in visible
+            }
+            request.pop("observed_symbols", None)
+            if definitions:
+                request["observed_symbols"] = definitions
+                print("Failure references:", ", ".join(definitions))
+            if snippets != files:
+                request["scope"] = (
+                    "Partial excerpts. The ellipsis marks skipped lines. Edit only exact visible text."
+                )
+            log(
+                "context",
+                attempt=attempt,
+                characters=sum(map(len, snippets.values())),
+                partial=snippets != files,
+                definitions=definitions,
+            )
             raw = model(request)
             try:
-                plan, changes = edits(raw, request["editable"])
+                plan, changes = edits(raw, {n: files[n] for n in names})
+                ensure_visible(decode(raw), visible)
             except (ValueError, SyntaxError, RecursionError) as exc:
                 log("rejected", attempt=attempt, reason=type(exc).__name__)
                 print("Rejected:", type(exc).__name__)
@@ -191,7 +225,7 @@ def execute(
                 print("Repeated failed patch. Skipping execution.")
                 request["feedback"] = {
                     "reason": "Repeated failed patch. Try a different implementation.",
-                    "failed_patch": patch,
+                    "failed_patch": patch[:1600],
                     "diagnostic": attempted[identity],
                 }
                 continue
@@ -203,10 +237,14 @@ def execute(
             if not allowed("Test this exact edit in a disposable copy"):
                 return finish("declined")
             checked = check({**files, **changes}, attempt)
+            if checked.status == "passed" and regressions:
+                print("Running additional regression checks in a fresh sandbox")
+                checked = check({**files, **changes}, attempt, regressions)
             if checked.status != "passed":
+                diagnostic = checked.detail
                 attempted[identity] = checked.detail
                 request["feedback"] = {
-                    "failed_patch": patch,
+                    "failed_patch": patch[:2400],
                     "status": checked.status,
                     "diagnostic": checked.detail,
                 }

@@ -54,8 +54,8 @@ def snapshot(root, target, tests, context):
     names = [*edits, *tests, *context]
     if not 1 <= len(edits) <= 5 or len({Path(n).suffix for n in names}) != 1:
         raise ValueError("Choose 1–5 source files and tests of the same language")
-    if not tests or len(names) > 12 or len(set(map(str.casefold, names))) != len(names):
-        raise ValueError("Choose distinct inputs, including tests, at most 12 files")
+    if not tests or len(names) > 32 or len(set(map(str.casefold, names))) != len(names):
+        raise ValueError("Choose distinct inputs, including tests, at most 32 files")
     if any(not SAFE.fullmatch(n) or PRIVATE.search(n) for n in names):
         raise ValueError(
             "Choose ordinary relative source paths without sensitive names"
@@ -66,14 +66,14 @@ def snapshot(root, target, tests, context):
         raise ValueError("Use the repository root")
     head = git(root, "rev-parse", "--verify", "HEAD").decode().strip()
     files = {}
-    remaining = 20000
+    remaining = 512_000
     for name in names:
         path = root / name
         if (
             path.resolve() != path
             or not path.is_file()
             or path.stat().st_nlink != 1
-            or path.stat().st_size > remaining
+            or path.stat().st_size > min(256_000, remaining)
         ):
             raise ValueError("Refusing link, missing file or oversized input")
         entry = git(root, "ls-tree", "-z", head, "--", name)
@@ -125,7 +125,7 @@ def checked(root, name):
         path.resolve() != path
         or not path.is_file()
         or path.stat().st_nlink != 1
-        or path.stat().st_size > 40000
+        or path.stat().st_size > 280_000
     ):
         raise ValueError("Unsafe file")
     return path
