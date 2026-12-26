@@ -24,7 +24,10 @@ MODES = {
     "ask": "Answer the engineering question using evidence. Explain assumptions.",
     "learn": "Teach the concept with a concrete example and tradeoffs. No repository is attached.",
     "explain": "Explain the repository flow, interfaces, and key dependencies.",
-    "plan": "Produce an implementation plan, design alternatives, risks and verification steps.",
+    "plan": """Before proposing changes, check current signatures and implementation.
+Distinguish existing options from hardcoded behavior. Identify the literal or expression that
+implements the requested behavior. Never propose adding an argument that already exists.
+Give focused implementation steps, tradeoffs and a test. Cite present behavior accurately.""",
     "review": "Review for concrete bugs, regressions and missing tests. Prioritize by impact and cite evidence. State uncertainty.",
 }
 
@@ -77,6 +80,20 @@ Clearly identify gaps in the supplied excerpts."""
         request = {"question": task, "scope": scope, "excerpts": files}
         if history and mode != "learn":
             request["prior_discussion"] = history[-2:]
+        if mode == "plan":
+            signatures = [
+                f"{name} {line[:240]}"
+                for name, excerpt in files.items()
+                for line in excerpt.splitlines()
+                if re.search(
+                    r"^\d+:\s*(?:export\s+)?(?:async\s+)?(?:def|class|function)\s+",
+                    line,
+                )
+            ]
+            if signatures:
+                request["existing_declarations"] = signatures[:6]
+                print("Existing declarations")
+                display("\n".join(signatures[:6]))
         response = backend.generate(request, instruction)
         if history is not None and mode != "learn":
             history.append({"question": task[:400], "answer": response[:800]})

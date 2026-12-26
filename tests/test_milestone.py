@@ -139,6 +139,16 @@ class TransactionTests(Repo):
 
 
 class DiscoveryTests(Repo):
+    def test_planning_includes_actual_declarations(self):
+        initialize(self.root, PY)
+        backend = Mock(revision="fixture")
+        backend.generate.return_value = "plan"
+        answer(self.root, "plan", "configure shipping rates", backend, self.logs)
+        request = backend.generate.call_args.args[0]
+        signature = "pricing.py 4: def quote(units: int, subtotal: int, threshold: int = 5000) -> int:"
+        self.assertIn(signature, request["existing_declarations"])
+        self.assertIn(signature, self.output.getvalue())
+
     def test_followups_stay_bounded_and_exclude_standalone_learning(self):
         initialize(self.root, PY)
         backend = Mock(revision="fixture")
