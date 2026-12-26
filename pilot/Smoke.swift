@@ -81,6 +81,52 @@ import SwiftUI
     )
     return turn
   }
+  if CommandLine.arguments.contains("--checks") || CommandLine.arguments.contains("--reasoning") {
+    check(
+      swapWithinBudget(20, 10) && swapWithinBudget(0, 536_870_912)
+        && !swapWithinBudget(0, 536_870_913) && !swapWithinBudget(nil, 0), "swap threshold")
+    let examples = [
+      ("Compute (1001 + 63) // 64", "16"),
+      ("SQLite rows? `SELECT 6*7`", "[[42]]"),
+      ("Python output? `sum(i*i for i in range(4))`", "14"),
+      ("Is `R1(A) R2(B) W1(B) W2(A)` conflict serializable?", "false"),
+    ]
+    for (question, expected) in examples {
+      s.choose(nil)
+      let turn = await ask(question, "verified")
+      check(
+        turn.role == "Local check" && turn.answer.hasPrefix("Result: " + expected + "\n")
+          && s.resident.isEmpty, "verified result")
+    }
+    if CommandLine.arguments.contains("--reasoning") {
+      s.choose(nil)
+      let first = await ask(
+        "A cache has a lifetime of 12 seconds. It is populated at t=7. At which second does it expire? Reply with only the integer.",
+        "auto")
+      check(first.answer.contains("19") && first.model == s.resident, "auto result")
+      let second = await ask(
+        "If we double that lifetime instead, when would it expire? Reply only with the integer.",
+        "history")
+      check(second.model == first.model && second.answer.contains("31"), "remember")
+      s.choose(nil)
+      s.model = "7b"
+      let forced = await ask("Define a queue in a few words.", "override")
+      check(forced.model.contains("7B"), "switch")
+      s.choose(nil)
+      s.draft = "Explain the design of a durable message queue in detail."
+      s.send()
+      while s.busy && s.resident == forced.model { await pause(0.04) }
+      await pause(0.5)
+      check(s.busy, "cancel started")
+      s.stop()
+      check(
+        s.child == nil && s.resident.isEmpty && s.current?.turns.last?.complete == false, "release")
+    }
+    s.release()
+    report("complete")
+    NSApp.terminate(nil)
+    return
+  }
   for i in 0..<10 {
     s.choose(nil)
     _ = await ask("Give only the next integer after \(i).", "cold")

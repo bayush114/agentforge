@@ -30,6 +30,18 @@ func pressureOK() -> Bool {
     && level == 1
 }
 
+func swapUsed() -> UInt64? {
+  var usage = xsw_usage()
+  var size = MemoryLayout.size(ofValue: usage)
+  guard sysctlbyname("vm.swapusage", &usage, &size, nil, 0) == 0 else { return nil }
+  return usage.xsu_used
+}
+
+func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
+  guard let start, let now else { return false }
+  return now <= start || now - start <= 512 * 1024 * 1024
+}
+
 @MainActor final class Session: ObservableObject {
   @Published var deleting: UUID?
   @Published var settings = false
@@ -53,6 +65,7 @@ func pressureOK() -> Bool {
   var idleTimer: Timer?
   var guardTimer: Timer?
   var started = Date()
+  var initialSwap: UInt64?
   var pending: Data?
   var switching = false
   var firstVisible: Double?
@@ -61,7 +74,6 @@ func pressureOK() -> Bool {
   static let roles = [
     "Auto", "General", "Learn", "Design", "Debug", "Review", "Code", "Plan", "Document",
   ]
-  static let models = ["Auto", "9b", "7b"]
   let home = FileManager.default.homeDirectoryForCurrentUser
   init() {
     root = home.appendingPathComponent("Library/Application Support/AgentForge")
@@ -185,10 +197,11 @@ func pressureOK() -> Bool {
       notice = "Shorten your message to 20,000 UTF-8 bytes."
       return
     }
-    guard pressureOK() else {
+    guard pressureOK(), let swap = swapUsed() else {
       stop("Memory pressure is high or unavailable. Close other large apps and retry.")
       return
     }
+    initialSwap = swap
     notice = ""
     var chat = index.map { chats.remove(at: $0) } ?? Conversation()
     let history = chat.turns.filter { $0.complete }.suffix(7).map { [$0.question, $0.answer] }
@@ -293,6 +306,10 @@ func pressureOK() -> Bool {
       chats[i].turns[j].role = role
       status = r["loading"] as? Bool == true ? "Loading model…" : "Reading context…"
     }
+    if r["checked"] != nil {
+      status = "Checking example…"
+      chats[i].turns[j].note = "Supplied example only · no model call"
+    }
     if r["ready"] != nil {
       resident = chats[i].turns[j].model
       status = "Generating…"
@@ -321,6 +338,11 @@ func pressureOK() -> Bool {
   func watch() {
     if child != nil && !pressureOK() {
       stop("Model released due to memory pressure. Retry when the Mac has more headroom.")
+    }
+    if busy && !swapWithinBudget(initialSwap, swapUsed()) {
+      stop(
+        "Stopped because system swap grew by over 512 MiB or could not be read. Close heavy apps or select a smaller model."
+      )
     }
     if busy && Date().timeIntervalSince(started) > 120 {
       stop("Stopped after 120 seconds. Try a smaller request.")
