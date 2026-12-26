@@ -50,7 +50,9 @@ def obtain(name, source, offline):
 
 def main():
     cli = argparse.ArgumentParser()
-    cli.add_argument("models", nargs="+", choices=["oss-native", "gem12", "qwen"])
+    cli.add_argument(
+        "models", nargs="+", choices=["oss-native", "gem12", "qwen", "mix"]
+    )
     cli.add_argument("--output", type=Path, default=DEFAULT)
     cli.add_argument("--offline-source", type=Path)
     args = cli.parse_args()

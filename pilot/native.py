@@ -9,6 +9,7 @@ from pathlib import Path
 
 MODELS = {
     "oss-native": ("gpt-oss-20b-MXFP4", "", True),
+    "mix": ("Qwen3.6 35B A3B UD-IQ3_S", "", True),
     "gem12": ("Gemma 4 12B Q4_K_M", "<bos>", False),
     "qwen": ("Qwen3.5 9B Q4_K_M", "", False),
 }
@@ -73,7 +74,7 @@ class OutputChannel:
 class Native:
     def __init__(self, key, directory: Path):
         self.key = key
-        key = "oss-native" if key == "oss-metal" else key
+        key = {"oss-metal": "oss-native", "gem-compact": "gem12"}.get(key, key)
         _, self.bos, experts = MODELS[key]
         lib = self.lib = c.CDLL(str(directory / "inference.dylib"))
         lib.forge_close.argtypes = []
@@ -85,11 +86,11 @@ class Native:
         lib.forge_template.restype = c.c_char_p
         lib.forge_tokenize.argtypes = [c.c_char_p, c.c_int, ints, c.c_int]
         lib.forge_step.argtypes = [ints, c.c_int, c.c_int, ints, c.c_char_p, c.c_int]
-        self.capacity = 10240 if not experts else 6144
+        self.capacity = 6144 if experts or self.key == "gem-compact" else 10240
         self.max_input = self.capacity - 1536
         if lib.forge_load(
             bytes(directory / (key + ".gguf")),
-            -1,
+            8 if self.key == "gem-compact" else 16,
             int(experts and self.key != "oss-metal"),
             self.capacity,
         ):

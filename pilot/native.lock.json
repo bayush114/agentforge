@@ -44,6 +44,11 @@
     "sha256": "41af26b56ca9db03d9576e5f77adb13d20e6ab70be7d6634591b8f088d05fdb6",
     "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-macos-arm64.tar.gz"
   },
+  "mix.gguf": {
+    "bytes": 13676723168,
+    "sha256": "66a3ca888ce13482b40c333db2432c0ebde3a7b13754fc29f0c6f5e89703ec66",
+    "url": "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-IQ3_S.gguf"
+  },
   "oss-native.gguf": {
     "bytes": 12109566624,
     "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901",

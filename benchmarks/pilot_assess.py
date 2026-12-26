@@ -21,9 +21,10 @@ def pressure():
     )
 
 
-def evaluate(key):
+def evaluate(key, bundle=None):
     home = Path.home()
-    code = home / "Applications/AgentForge.app/Contents/Resources"
+    app = bundle or home / "Applications/AgentForge.app"
+    code = app.resolve() / "Contents/Resources"
     env = home / "Library/Application Support/AgentForge/Runtime"
     hub = home / ".cache/huggingface/hub"
     python = env / "bin/python"
@@ -101,6 +102,7 @@ def evaluate(key):
                     event = json.loads(line)
                     if "role" in event:
                         result["role"] = event["role"]
+                        result["selected"] = event["model"]
                     if "error" in event:
                         raise RuntimeError(event["error"])
                     if "delta" in event:
@@ -118,5 +120,11 @@ def evaluate(key):
 
 
 if __name__ == "__main__":
-    for name in ["9b", "7b"]:
-        evaluate(name)
+    import argparse
+
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--model", choices=("9b", "7b", "Auto"))
+    cli.add_argument("--bundle", type=Path, help="Trusted locally built AgentForge.app")
+    args = cli.parse_args()
+    for name in [args.model] if args.model else ["9b", "7b"]:
+        evaluate(name, args.bundle)

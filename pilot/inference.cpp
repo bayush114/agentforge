@@ -26,11 +26,11 @@ void forge_close() {
     llama_backend_free();
 }
 
-int forge_load(const char *path, int layers, int cpu_experts, int capacity) {
-    if (model || capacity < 512 || capacity > 12288) return 1;
+int forge_load(const char *path, int cache_bits, int cpu_experts, int capacity) {
+    if ((cache_bits != 8 && cache_bits != 16) || model || capacity < 512 || capacity > 12288) return 1;
     llama_backend_init();
     auto opts = llama_model_default_params();
-    opts.n_gpu_layers = layers;
+    opts.n_gpu_layers = -1;
     opts.load_mode = LLAMA_LOAD_MODE_MMAP;
     opts.use_extra_bufts = false;
     static const llama_model_tensor_buft_override rules[] = {
@@ -42,6 +42,10 @@ int forge_load(const char *path, int layers, int cpu_experts, int capacity) {
     vocab = llama_model_get_vocab(model);
     auto config = llama_context_default_params();
     config.n_ctx = capacity;
+    if (cache_bits == 8) {
+        config.type_k = GGML_TYPE_Q8_0;
+        config.type_v = GGML_TYPE_Q8_0;
+    }
     config.n_batch = config.n_ubatch = batch_size;
     config.n_threads = config.n_threads_batch = 4;
     config.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
