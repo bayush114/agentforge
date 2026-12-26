@@ -48,6 +48,19 @@ class Understanding(Project):
         self.assertLessEqual(sum(map(len, selected.values())), 11500)
         self.assertIn("referenced by screen.tsx", next(c.dependencies("store.ts")))
 
+    def test_dependency_command_does_not_report_generic_word_matches_as_imports(self):
+        initialize(
+            self.root,
+            {
+                "button.ts": "const state = false;\n",
+                "client.ts": "export function submit(state: boolean) {return state;}\n",
+                "screen.tsx": 'import {submit} from "./client";\n',
+            },
+        )
+        row = next(Catalog(self.root).dependencies("client.ts"))
+        self.assertIn("referenced by screen.tsx", row)
+        self.assertNotIn("button.ts", row)
+
     def test_java_and_migration_are_searchable_but_never_editable(self):
         initialize(
             self.root,
@@ -231,9 +244,7 @@ class Debugging(Project):
         )
 
     def test_token_refocus_does_not_consume_proposal_or_increase_write_scope(self):
-        source = (
-            "".join(f"# row {i}\n" for i in range(900)) + "def quote(): return 0\n"
-        )
+        source = "".join(f"# row {i}\n" for i in range(900)) + "def quote(): return 0\n"
         initialize(
             self.root,
             {"a.py": source, "test_a.py": "from a import quote\nassert quote()==1\n"},

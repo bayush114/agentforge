@@ -166,14 +166,25 @@ class Catalog:
                     yield f"{path}:{line}  {name}"
 
     def dependencies(self, query):
-        graph = {n: self.links[n] | self.references[n] for n in self.files}
+        # Token overlaps are useful retrieval hints but poor evidence of imports.
+        graph = {
+            n: {
+                other
+                for other in self.references[n]
+                if other.endswith((".java", ".sql"))
+            }
+            if n.endswith((".java", ".sql"))
+            else self.links[n]
+            for n in self.files
+        }
         for n in self.files:
             if query.lower() in n.lower():
                 forward = ", ".join(sorted(graph[n])) or "none"
                 reverse = (
                     ", ".join(sorted(k for k, v in graph.items() if n in v)) or "none"
                 )
-                yield f"{n}  uses {forward}  referenced by {reverse}"
+                kind = "symbol hints" if n.endswith((".java", ".sql")) else "imports"
+                yield f"{n} ({kind})  uses {forward}  referenced by {reverse}"
 
     def find(self, query):
         if not query.strip():
