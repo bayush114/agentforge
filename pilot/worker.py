@@ -11,7 +11,7 @@ from typing import Protocol
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agentforge.model import MODELS, LocalCoder
 from pilot.checks import inspect_request
-from pilot.grounding import GUIDANCE, witness
+from pilot.grounding import citation_note, witness
 from pilot.structured import contract, normalize
 
 ROLES = {
@@ -201,9 +201,7 @@ def can_use_short_prompt(req):
     )
 
 
-def prepare(
-    req, role, encode, *, budget_tokens=8192, direct=False, guidance="", receipt=None
-):
+def prepare(req, role, encode, *, budget_tokens=8192, direct=False, source_lines=None):
     task = safe_text(req["question"])
     doc = req.get("document", "")
     history = req.get("history", [])
@@ -211,8 +209,6 @@ def prepare(
     system = BASE + " " + ROLES[role][1]
     if direct and can_use_short_prompt(req):
         system = PLAIN
-    if guidance:
-        system += "\n" + guidance
     if style:
         system += "\nOptional presentation preference only: " + style
     for budget in [9000, 4800, 2000, 800] if doc else [0]:
@@ -224,11 +220,6 @@ def prepare(
             if snippet
             else ""
         ) + task
-        if receipt:
-            user += (
-                "\n\nLocal observation from the supplied example only:\n"
-                + safe_text(receipt.render())
-            )
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -258,6 +249,10 @@ def prepare(
         notes.append(f"Using {used} recent exchanges")
     if doc:
         notes.append("Selected excerpts only" if cut else "Full text")
+        if source_lines is not None:
+            source_lines.update(
+                int(line.partition(":")[0][1:]) for line in snippet.splitlines()
+            )
     return tokens, " · ".join(notes)
 
 
@@ -346,39 +341,30 @@ def main(factory=provider_for):
             if not provider:
                 provider = factory(key)
                 active = key
-            guidance = (
-                GUIDANCE
-                if key == PREFERRED
-                and (role != "General" or req.get("document") or receipt or spec)
-                else ""
-            )
-            if spec:
-                guidance += "\n" + spec.instruction()
+            source_lines = set()
             tokens, note = prepare(
                 req,
                 role,
                 provider.encode,
                 budget_tokens=min(8192, getattr(provider, "max_input", 8192)),
                 direct=direct,
-                guidance=guidance,
-                receipt=receipt,
+                source_lines=source_lines,
             )
-            if receipt:
-                note = " · ".join(
-                    filter(None, (note, "Local example checked · " + receipt.method))
-                )
             if spec:
                 note = " · ".join(filter(None, (note, "Checking requested JSON")))
             emit(ready=True, note=note, prompt=len(tokens))
+            if receipt:
+                emit(verification=receipt.render())
             start = time.monotonic()
             count = 0
             reason = None
             buffered = []
+            audit = bool(source_lines)
             for piece, reason, count in provider.stream(tokens):
                 if piece:
-                    if spec:
+                    if spec or audit:
                         buffered.append(piece)
-                    else:
+                    if not spec:
                         emit(delta=piece)
             format_status = {}
             if spec:
@@ -391,11 +377,17 @@ def main(factory=provider_for):
                 if answer:
                     emit(delta=answer)
                 format_status = {"format": status}
+            citations = (
+                citation_note("".join(buffered), source_lines)
+                if audit and reason == "stop"
+                else ""
+            )
             emit(
                 done=True,
                 count=count,
                 seconds=round(time.monotonic() - start, 2),
                 limit=reason == "length",
+                **({"citations": citations} if citations else {}),
                 **format_status,
             )
         except ValueError as exc:

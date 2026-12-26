@@ -228,6 +228,11 @@ struct Desk: View {
                 }
               }
               if !t.note.isEmpty { Text(t.note).font(.caption).foregroundStyle(muted) }
+              if let verification = t.verification {
+                DisclosureGroup("Local example check") {
+                  Text(verbatim: verification).font(.callout).textSelection(.enabled)
+                }
+              }
               if !t.answer.isEmpty {
                 Text(verbatim: t.answer).font(.system(size: 15)).lineSpacing(4).textSelection(
                   .enabled

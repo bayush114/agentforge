@@ -17,14 +17,6 @@ CUES = {
     "schedule": "Is this schedule conflict serializable?",
 }
 
-GUIDANCE = (
-    "Answer the engineering question directly. For nontrivial claims give the specific input, "
-    "source line, trace or calculation that supports them. Separate observed facts from hypotheses. "
-    "If evidence cannot distinguish outcomes, state the missing fact and what would resolve it. "
-    "For a proposed fix or migration, check it against the failure scenario and give a concrete "
-    "regression or rollout check. Follow the requested format and keep the explanation concise."
-)
-
 
 def witness(req):
     if req.get("document") or req.get("history") or not req.get("verify", True):
@@ -44,3 +36,20 @@ def witness(req):
         return None
     kind, snippet = match.groups()
     return inspect_request({"question": f"{CUES[kind]}\n```{kind}\n{snippet}\n```"})
+
+
+CITATION = re.compile(r"\[L([0-9]{1,6})(?:\s*[-–]\s*L?([0-9]{1,6}))?\]")
+
+
+def citation_note(answer, source_lines):
+    """Only check that cited line numbers were available to the model."""
+    for first, last in CITATION.findall(answer):
+        start = int(first)
+        end = int(last or first)
+        if (
+            end < start
+            or end - start + 1 > len(source_lines)
+            or any(number not in source_lines for number in range(start, end + 1))
+        ):
+            return "A cited line is outside the supplied excerpts"
+    return ""

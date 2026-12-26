@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from pilot import worker
-from pilot.grounding import witness
+from pilot.grounding import citation_note, witness
 from pilot.structured import contract, normalize
 
 SCHEMA = 'Result schema: [{"value":"integer"},{"safe":"boolean"}]'
@@ -68,6 +68,29 @@ class Practical(unittest.TestCase):
         ):
             self.assertIsNone(witness(req | override))
 
+    def test_normalize_keyed_members_without_touching_valid_nested_values(self):
+        spec = contract(SCHEMA)
+        answer, status = normalize('Result: [{"safe":false},{"value":7}]', spec)
+        self.assertEqual((answer, status), ("Result: [7, false]", "normalized"))
+        nested = contract('Result schema: [{"payload":"object"}]')
+        expected = 'Result: [{"different":2}]'
+        self.assertEqual(normalize(expected, nested), (expected, "valid"))
+        duplicate = 'Result: [{"value":7},{"value":2}]'
+        self.assertEqual(normalize(duplicate, spec), (duplicate, "invalid"))
+
+    def test_citation_bounds_keep_visible_text_unchanged(self):
+        self.assertEqual(citation_note("Evidence [L1–L2].", {1, 2, 4}), "")
+        self.assertIn("outside", citation_note("Evidence [L2-L4].", {1, 2, 4}))
+        self.assertIn("outside", citation_note("Evidence [L999999].", {1, 2, 4}))
+        lines = set()
+        worker.prepare(
+            {"question": "Read", "document": "one\n\nthree"},
+            "Document",
+            lambda messages: messages,
+            source_lines=lines,
+        )
+        self.assertEqual(lines, {1, 3})
+
     def test_worker_repairs_visible_json_with_single_generation(self):
         prompts = []
 
@@ -94,10 +117,13 @@ class Practical(unittest.TestCase):
             redirect_stdout(output),
         ):
             worker.main(Fake)
-        route, ready, reply, done = map(json.loads, output.getvalue().splitlines())
+        route, ready, verification, reply, done = map(
+            json.loads, output.getvalue().splitlines()
+        )
         self.assertIn("GPT-OSS", route["model"])
-        self.assertIn("Local example checked", ready["note"])
-        self.assertIn("Result: [[77]]", prompts[0][-1]["content"])
+        self.assertIn("Checking requested JSON", ready["note"])
+        self.assertIn("Result: [[77]]", verification["verification"])
+        self.assertEqual(prompts[0][-1]["content"], req["question"])
         self.assertEqual(len(prompts), 1)
         self.assertEqual(
             reply["delta"], "Result: [77, false]\nDerived from the example."

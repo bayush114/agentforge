@@ -8,6 +8,7 @@ struct Turn: Identifiable, Codable {
   var model = ""
   var role = ""
   var note = ""
+  var verification: String?
   var complete = false
 }
 struct Conversation: Identifiable, Codable {
@@ -321,6 +322,9 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       status = resident.contains("GPT-OSS") ? "Reasoning locally…" : "Generating…"
       chats[i].turns[j].note = r["note"] as? String ?? ""
     }
+    if let verification = r["verification"] as? String {
+      chats[i].turns[j].verification = verification
+    }
     if let delta = r["delta"] as? String {
       if firstVisible == nil && !delta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         firstVisible = Date().timeIntervalSince(started)
@@ -329,6 +333,10 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       chats[i].turns[j].answer += delta
     }
     if r["done"] != nil {
+      if let citations = r["citations"] as? String {
+        chats[i].turns[j].note = [chats[i].turns[j].note, citations].filter { !$0.isEmpty }
+          .joined(separator: " · ")
+      }
       if let format = r["format"] as? String {
         switch format {
         case "valid": chats[i].turns[j].note += " · JSON format checked"

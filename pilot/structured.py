@@ -77,16 +77,15 @@ class Contract:
             values if self.positional else dict(zip(self.fields, values, strict=True))
         )
 
-    def instruction(self):
-        if self.positional:
-            shape = "Use a JSON array of values, in the declared field order. Do not include the field names in the array."
-        else:
-            shape = "Use a JSON object with exactly the declared field names."
-        return (
-            f"Follow the user's Result schema. {shape} Put it on one line starting with Result: "
-            "and no Markdown fence. Put any requested explanation on following lines. The schema is "
-            "a format template, not facts. Do not guess when the evidence is insufficient."
-        )
+    def unwrap(self, value):
+        if (
+            self.positional
+            and type(value) is list
+            and value
+            and all(type(item) is dict and len(item) == 1 for item in value)
+        ):
+            return unique([next(iter(item.items())) for item in value])
+        return value
 
 
 def contract(question):
@@ -145,8 +144,11 @@ def normalize(answer, spec):
             candidate, rest = raw, ""
     try:
         value = parse(candidate)
-        payload = spec.values(value)
-        if first.startswith("Result:") and not inline and type(value) is type(payload):
+        try:
+            payload = spec.values(value)
+        except ValueError:
+            payload = spec.values(spec.unwrap(value))
+        if first.startswith("Result:") and not inline and value == payload:
             return answer, "valid"
         rendered = "Result: " + json.dumps(payload, ensure_ascii=True, allow_nan=False)
         return rendered + ("\n" + rest if rest else ""), "normalized"
