@@ -62,13 +62,12 @@ def excerpt(source, query, lines, budget):
     return "".join(parts)
 
 
-def focus(files, names, tests, task, diagnostic):
+def focus(files, names, tests, task, diagnostic, budget=14500):
     hits, definitions = trace(files, tests, diagnostic)
     ordered = sorted(
         files,
         key=lambda n: (0 if n in names else 1 if n in tests else 2, n not in hits),
     )
-    budget = 14500
     snippets = {}
     for index, n in enumerate(ordered):
         slots = len(ordered) - index

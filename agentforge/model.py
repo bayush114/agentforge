@@ -23,6 +23,10 @@ MODELS = {
 MODEL, REVISION = MODELS[DEFAULT]
 
 
+class PromptOverflow(ValueError):
+    """Raised by the tokenizer before any generation."""
+
+
 def weights(download=False, key=DEFAULT):
     from huggingface_hub import snapshot_download
 
@@ -80,12 +84,17 @@ Use original file text even on retry. Address feedback and avoid repeating faile
                 notes = {
                     k: v
                     for k, v in request.items()
-                    if k not in ("question", "excerpts")
+                    if k not in ("question", "excerpts", "trace_points")
                 }
                 parts = [json.dumps(notes, ensure_ascii=False)]
                 parts.extend(
                     f"File {n}\n{code}" for n, code in request["excerpts"].items()
                 )
+                if request.get("trace_points"):
+                    parts.append(
+                        "Source matches to check:\n"
+                        + "\n".join(request["trace_points"])
+                    )
                 parts.append(
                     "Question: "
                     + request["question"]
@@ -103,7 +112,7 @@ Use original file text even on retry. Address feedback and avoid repeating faile
             return_dict=False,
         )
         if len(prompt) > 8192:
-            raise ValueError("Reduce input to 8192 prompt tokens")
+            raise PromptOverflow("Reduce input to 8192 prompt tokens")
         return generate(
             self.model,
             self.tokenizer,

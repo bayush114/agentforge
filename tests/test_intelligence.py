@@ -14,6 +14,7 @@ from agentforge.discovery import Catalog
 from agentforge.engine import execute
 from agentforge.examples import initialize
 from agentforge.memory import Memory
+from agentforge.model import PromptOverflow
 from agentforge.retrieval import citations
 from agentforge.runner import Result
 
@@ -75,6 +76,41 @@ class Understanding(Project):
         )
         self.assertEqual(good, {"a.py:2-3": "b"})
         self.assertEqual(len(bad), 4)
+
+    def test_literal_write_and_loop_evidence_stays_in_visible_windows(self):
+        from agentforge.retrieval import trace_points
+
+        evidence = trace_points(
+            "Why does current_state change?",
+            {
+                "queue.ts": "11: } while (retry);\n12: current_state = result;\n+ changed code"
+            },
+        )
+        self.assertEqual(
+            evidence,
+            ["[queue.ts:11] } while (retry);", "[queue.ts:12] current_state = result;"],
+        )
+
+    def test_dense_question_reselects_and_verifies_only_reduced_scope(self):
+        initialize(
+            self.root, {"orders.py": "# invoice processing and calculation\n" * 600}
+        )
+        model = Mock(revision="local")
+        model.generate.side_effect = [PromptOverflow(), "see [orders.py:200]"]
+        session.answer(
+            self.root,
+            "explain",
+            "Explain invoice processing",
+            model,
+            self.root / "logs",
+        )
+        first, last = [
+            call.args[0]["excerpts"]["orders.py"]
+            for call in model.generate.call_args_list
+        ]
+        self.assertIn("200: ", first)
+        self.assertNotIn("200: ", last)
+        self.assertIn("Unverified", self.out.getvalue())
 
     def test_question_flags_unsupported_citation(self):
         initialize(self.root, {"main.py": "def checkout(): return 42\n"})
@@ -193,6 +229,42 @@ class Debugging(Project):
         self.assertEqual(
             trace({"a.ts": "a\n"}, [], "at /tmp/a.js:1:4")[0], {"a.ts": [1]}
         )
+
+    def test_token_refocus_does_not_consume_proposal_or_increase_write_scope(self):
+        source = (
+            "".join(f"# row {i}\n" for i in range(900)) + "def quote(): return 0\n"
+        )
+        initialize(
+            self.root,
+            {"a.py": source, "test_a.py": "from a import quote\nassert quote()==1\n"},
+        )
+        shown = []
+
+        def model(request):
+            shown.append(request["editable"]["a.py"])
+            if len(shown) == 1:
+                raise PromptOverflow()
+            return json.dumps(
+                {"plan": "change", "old": "# row 800", "new": "# changed"}
+            )
+
+        runner = Mock(return_value=Result("failed"))
+        status = execute(
+            self.root,
+            "fix quote",
+            "a.py",
+            ["test_a.py"],
+            [],
+            model,
+            lambda _: True,
+            attempts=1,
+            runner=runner,
+            logs=self.root / "logs",
+        )
+        self.assertEqual(status, "exhausted")
+        self.assertEqual(runner.call_count, 1)
+        self.assertIn("# row 800", shown[0])
+        self.assertNotIn("# row 800", shown[1])
 
     def test_refuse_omitted_or_cross_gap_edits(self):
         for old in ("hidden", "a\n…\nb"):

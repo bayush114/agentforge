@@ -10,8 +10,8 @@ from . import workspace
 from .discovery import Catalog
 from .engine import Journal, display, execute
 from .memory import Memory
-from .model import MODELS, LocalCoder
-from .retrieval import citations
+from .model import MODELS, LocalCoder, PromptOverflow
+from .retrieval import citations, trace_points
 
 HELP = """
   Ask a question, or use one of these commands
@@ -19,7 +19,9 @@ HELP = """
   /review look for regressions       /find calculate_total
   /learn why use an index?           /files
   /edit fix the shipping threshold   /undo run-...
-  /symbol syncAccount              /deps sync-client\n  /debug why is the queue stuck?   /design a retry policy\n  /memory on | off | show          /note one project convention
+  /symbol syncAccount              /deps sync-client
+  /debug why is the queue stuck?   /design a retry policy
+  /memory on | off | show          /note one project convention
   /checkpoint next step            /resume   /forget
   /model 7b | 9b | 9b-q8 | 14b              /clear   /help   /quit
   Only /edit and /undo can modify a checkout. Each write needs approval.
@@ -91,6 +93,13 @@ Clearly identify gaps in the supplied excerpts."""
             )
         if history and mode != "learn":
             request["prior_discussion"] = history[-2:]
+        if mode in ("ask", "debug") and files:
+            markers = trace_points(task, files)
+            if markers:
+                request["trace_points"] = markers
+                instruction += " Trace the exact read and write sites and the control flow between them. Check loop conditions before attributing behavior to a different caller."
+                print("Relevant source lines")
+                display("\n".join(markers))
         if mode == "plan":
             signatures = [
                 f"{name} {line[:240]}"
@@ -107,7 +116,20 @@ Clearly identify gaps in the supplied excerpts."""
                 display("\n".join(signatures[:6]))
         if files:
             instruction += """ Keep the answer under 150 words. Cite each important claim using [relative/path.ext:42] with an actual numbered line in the supplied files. Cite the changed working line for review. Include relevant values and exact identifiers. Do not infer missing values."""
-        response = backend.generate(request, instruction)
+        try:
+            response = backend.generate(request, instruction)
+        except PromptOverflow:
+            if not files:
+                raise
+            files, scope = catalog.context(query, mode, budget=5200)
+            print(
+                "Prompt too dense. Retrying with shorter excerpts and no prior discussion or notes."
+            )
+            print("Reduced scope:", scope, *files)
+            journal.event("refocus", files=list(files))
+            response = backend.generate(
+                {"question": task, "scope": scope, "excerpts": files}, instruction
+            )
         if files:
             anchors, unverified = citations(response, catalog.files, files)
             journal.event("evidence", lines=list(anchors), unverified=len(unverified))

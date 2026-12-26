@@ -310,14 +310,14 @@ class Catalog:
                 result[name] = diff(name, original, self.files[name])
         return result
 
-    def context(self, task, mode):
+    def context(self, task, mode, budget=11500):
         changes = self.review() if mode == "review" else {}
         scope = (
             "working changes against HEAD"
             if changes
             else "selected working-tree excerpts"
         )
-        patches = {k: v[:1800] for k, v in list(changes.items())[:3]}
+        patches = {k: v[: min(1800, budget // 6)] for k, v in list(changes.items())[:3]}
         links = {n: self.links[n] | self.references[n] for n in self.files}
         for n, targets in list(links.items()):
             for other in self.links[n]:
@@ -328,7 +328,7 @@ class Catalog:
             links,
             self.symbols,
             patches,
-            11500 - sum(map(len, patches.values())),
+            budget - sum(map(len, patches.values())),
         )
         for n, patch in patches.items():
             result[n] = result.get(n, "") + "\nWorking diff:\n" + patch

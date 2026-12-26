@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import workspace
 from .diagnostics import ensure_visible, focus
-from .model import REVISION
+from .model import REVISION, PromptOverflow
 from .runner import run_tests
 
 
@@ -184,30 +184,40 @@ def execute(
         attempted = {}
         for attempt in range(1, attempts + 1):
             log("generation", attempt=attempt)
-            snippets, definitions = focus(
-                files, names, [*tests, *regressions], task, diagnostic
-            )
-            visible = {n: snippets[n] for n in names}
-            request["editable"] = visible
-            request["read_only"] = {
-                n: s for n, s in snippets.items() if n not in visible
-            }
-            request.pop("observed_symbols", None)
-            if definitions:
-                request["observed_symbols"] = definitions
-                print("Failure references:", ", ".join(definitions))
-            if snippets != files:
-                request["scope"] = (
-                    "Partial excerpts. The ellipsis marks skipped lines. Edit only exact visible text."
+            for budget in (14500, 7200, 3600):
+                snippets, definitions = focus(
+                    files, names, [*tests, *regressions], task, diagnostic, budget
                 )
-            log(
-                "context",
-                attempt=attempt,
-                characters=sum(map(len, snippets.values())),
-                partial=snippets != files,
-                definitions=definitions,
-            )
-            raw = model(request)
+                visible = {n: snippets[n] for n in names}
+                request["editable"] = visible
+                request["read_only"] = {
+                    n: s for n, s in snippets.items() if n not in visible
+                }
+                request.pop("observed_symbols", None)
+                if definitions:
+                    # A complete, single-file fix already has its declaration in view.
+                    if len(names) > 1 or snippets != files or attempt > 1:
+                        request["observed_symbols"] = definitions
+                    print("Failure references:", ", ".join(definitions))
+                if snippets != files:
+                    request["scope"] = (
+                        "Partial excerpts. The ellipsis marks skipped lines. Edit only exact visible text."
+                    )
+                log(
+                    "context",
+                    attempt=attempt,
+                    characters=sum(map(len, snippets.values())),
+                    partial=snippets != files,
+                    definitions=definitions,
+                )
+                try:
+                    raw = model(request)
+                    break
+                except PromptOverflow:
+                    if budget == 3600:
+                        raise
+                    print("Prompt too dense. Refocusing before generation.")
+                    log("refocus", attempt=attempt, previous_budget=budget)
             try:
                 plan, changes = edits(raw, {n: files[n] for n in names})
                 ensure_visible(decode(raw), visible)

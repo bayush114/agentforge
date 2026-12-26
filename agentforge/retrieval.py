@@ -209,6 +209,35 @@ def search(files, query, links, symbols, changes=None, limit=11500):
     return result
 
 
+def trace_points(query, excerpts):
+    """Highlight literal identifiers and control flow in already visible code."""
+    exact = {t for t in IDENT.findall(query) if "_" in t or re.search("[a-z][A-Z]", t)}
+    keys = terms(query)
+    candidates = []
+    for path, text in excerpts.items():
+        for row in text.splitlines():
+            number, sep, code = row.partition(": ")
+            if not sep or not number.isdigit():
+                continue
+            literal = bool(exact.intersection(IDENT.findall(code)))
+            control = re.search(
+                r"\b(while|catch|except|finally|setInterval|setTimeout|retry)\b", code
+            )
+            if literal or control:
+                priority = (
+                    10 * literal
+                    + 3 * bool(control)
+                    + 4 * bool(re.search(r"\bwhile\b", code))
+                    + min(3, len(keys & terms(code)))
+                )
+                candidates.append((-priority, path, int(number), code.strip()[:165]))
+    top = sorted(candidates)[:7]
+    return [
+        f"[{path}:{line}] {code}"
+        for _, path, line, code in sorted(top, key=lambda x: x[1:3])
+    ]
+
+
 def citations(response, files, excerpts):
     """Check location and visibility only. A matching line does not prove a claim."""
     verified = {}
