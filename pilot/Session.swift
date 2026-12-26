@@ -74,6 +74,12 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   static let roles = [
     "Auto", "General", "Learn", "Design", "Debug", "Review", "Code", "Plan", "Document",
   ]
+  var hasReasoner: Bool {
+    let directory = root.appendingPathComponent("Runtime/gguf")
+    return ["oss-native.gguf", "inference.dylib"].allSatisfy { name in
+      FileManager.default.isReadableFile(atPath: directory.appendingPathComponent(name).path)
+    }
+  }
   let home = FileManager.default.homeDirectoryForCurrentUser
   init() {
     root = home.appendingPathComponent("Library/Application Support/AgentForge")
@@ -312,12 +318,13 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     }
     if r["ready"] != nil {
       resident = chats[i].turns[j].model
-      status = "Generating…"
+      status = resident.contains("GPT-OSS") ? "Reasoning locally…" : "Generating…"
       chats[i].turns[j].note = r["note"] as? String ?? ""
     }
     if let delta = r["delta"] as? String {
       if firstVisible == nil && !delta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         firstVisible = Date().timeIntervalSince(started)
+        if status == "Reasoning locally…" { status = "Generating…" }
       }
       chats[i].turns[j].answer += delta
     }
@@ -325,7 +332,9 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       let limited = r["limit"] as? Bool == true
       chats[i].turns[j].complete = !limited && firstVisible != nil
       if limited { notice = "Generation limit reached. Ask for a shorter answer." }
-      if firstVisible == nil { notice = "No visible response. Try a shorter request." }
+      if firstVisible == nil {
+        notice = "No visible response. Try a shorter request or select Qwen3.5 9B."
+      }
       status = "Ready"
       busy = false
       pending = nil

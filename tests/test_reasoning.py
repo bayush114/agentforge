@@ -87,6 +87,32 @@ class Reasoning(unittest.TestCase):
             "error", replies({"question": "1 + 1", "model": "http://example.com"})[0]
         )
 
+    def test_selected_prompt_matches_benchmark_and_documents_keep_specialist(self):
+        from benchmarks.intelligence import PLAIN
+
+        options = ("9b", "7b", "oss-native")
+        q = {"question": "Find the race"}
+        events = replies(q, available=options)
+        self.assertEqual((events[0]["role"], events[1]["ready"]), ("Direct", True))
+        self.assertEqual(events[2]["delta"], "oss-native")
+        messages, _ = worker.prepare(q, "Debug", lambda m: m, direct=True)
+        self.assertEqual(messages[0]["content"], PLAIN)
+        for opt in (
+            {"history": [["one", "two"]]},
+            {"style": "brief"},
+            {"document": "example"},
+            {"role": "Plan"},
+        ):
+            messages, _ = worker.prepare(q | opt, "Debug", lambda m: m, direct=True)
+            self.assertTrue(messages[0]["content"].startswith(worker.BASE))
+            self.assertNotEqual(
+                replies(q | opt, available=options)[0]["role"], "Direct"
+            )
+        for name in ["oss-metal", "qwen", "gem12", "mix", "gem-compact"]:
+            with self.assertRaises(ValueError):
+                worker.route(q | {"model": name}, [*options, name])
+        self.assertEqual(worker.route(q, ["9b"]), ("General", "9b"))
+
     def test_reload_before_switch(self):
         with (
             patch.object(worker, "ADMITTED", {"test": ("Test", "model.gguf")}),

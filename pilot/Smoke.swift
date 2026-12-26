@@ -103,7 +103,9 @@ import SwiftUI
       let first = await ask(
         "A cache has a lifetime of 12 seconds. It is populated at t=7. At which second does it expire? Reply with only the integer.",
         "auto")
-      check(first.answer.contains("19") && first.model == s.resident, "auto result")
+      check(
+        first.answer.contains("19") && first.model == s.resident && first.model.contains("GPT-OSS")
+          && first.role == "Direct", "auto result")
       let second = await ask(
         "If we double that lifetime instead, when would it expire? Reply only with the integer.",
         "history")
@@ -129,6 +131,7 @@ import SwiftUI
   }
   for i in 0..<10 {
     s.choose(nil)
+    s.model = "9b"
     _ = await ask("Give only the next integer after \(i).", "cold")
     if i < 9 { s.release() }
   }
@@ -143,10 +146,12 @@ import SwiftUI
   ]
   for q in questions {
     s.choose(nil)
+    s.model = "9b"
     _ = await ask(q + " One short sentence.", "warm")
   }
   for _ in 0..<10 {
     s.choose(nil)
+    s.model = "9b"
     s.draft = "Write a very detailed 50-step guide to unit testing."
     s.send()
     while s.busy && s.firstVisible == nil { await pause(0.03) }
@@ -171,7 +176,11 @@ import SwiftUI
   check(forced.role == "Code" && forced.model.contains("7B"), "manual switch")
   s.choose(nil)
   let auto = await ask("Explain a queue in one short sentence.", "auto")
-  check(auto.role == "Learn" && auto.model.contains("9B"), "auto switch")
+  if s.hasReasoner {
+    check(auto.role == "Direct" && auto.model.contains("GPT-OSS"), "auto switch")
+  } else {
+    check(auto.role == "Learn" && auto.model.contains("9B"), "auto switch")
+  }
   let t = Date()
   while s.child != nil && Date().timeIntervalSince(t) < 331 { await pause(0.5) }
   check(s.child == nil && s.notice.isEmpty, "idle")

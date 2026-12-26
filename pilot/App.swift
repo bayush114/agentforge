@@ -158,6 +158,7 @@ struct Desk: View {
       }.fixedSize().disabled(s.busy)
       Picker("Model", selection: $s.model) {
         Text("Auto").tag("Auto")
+        if s.hasReasoner { Text("GPT-OSS 20B").tag("oss-native") }
         Text("Qwen3.5 9B").tag("9b")
         Text("Coder 7B").tag("7b")
       }.fixedSize().disabled(s.busy)
@@ -335,7 +336,7 @@ struct Desk: View {
     VStack(alignment: .leading, spacing: 15) {
       Text("Response preferences").font(.title2.bold())
       Text(
-        "Choose a specialist or let Auto decide. Optional style guidance lasts until you switch chats. It grants no extra access. To request the lighter model for a short general question, start a new chat with “Quick answer”."
+        "Auto checks supported examples in new chats. Direct uses a short prompt. Pick a specialist for detailed instructions or a model to bypass the checks. Choices reset when you switch chats. “Quick answer” can use the lighter model."
       )
       Picker("Specialist", selection: $s.role) {
         ForEach(Session.roles, id: \.self) { Text($0).tag($0) }
