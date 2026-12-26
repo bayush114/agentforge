@@ -30,6 +30,12 @@ The context label shows what the model actually received. Review covers at most 
 
 Look for **Source lines checked locally**. These are lines the agent actually saw. Check their meaning yourself. A warning indicates missing or out-of-context references. Ask a narrower question with the exact method, path or column name. Java, SQL and TSX are available for reading only. Try `/learn Explain composite indexes with a small example` for standalone tutoring.
 
+### When the answer looks incomplete
+
+Start with `/symbol` and `/find` to check the exact spelling and path. For a mistaken write, name the field and give the smallest input that reproduces it. Look for the actual precondition and assignment in the cited source. For a failed sync, check both ends of the request and local state after an interrupted response. Compare the explanation to a regression test before relying on it.
+
+A **Privacy filter omitted** message counts candidate paths or contents excluded from discovery. The count can include harmless strings such as Python's `import secrets`. The agent omits the entire matching file and never offers an override. No eligible source means a project question stops. Use `/learn` for a general question. When possible, keep configuration and authentication separate from pure application logic. For a restricted module, build a minimal independent example with synthetic values in a disposable repository. Keep real credentials and sensitive files out of prompts, notes and fixtures.
+
 ### Remember a project
 
 Memory starts off. In chat, try
@@ -89,5 +95,5 @@ Use the actual printed ID in `/undo run-abcd1234` or `forge undo ~/code/shop --r
 - **No model cached.** Run `forge download` online once. Use `forge download --model 7b` or `--model 14b` or `--model 9b-q8` for alternatives, then `/model 7b`, `/model 9b` or `/model 14b`. There is no cloud fallback.
 - **No related tests or too much context.** Narrow the task or use explicit inputs. Choose at most 32 files totaling 512,000 bytes, with at most 256,000 bytes per explicit file. Discovery skips files over 128,000 bytes. A dense prompt can still exceed 8,192 tokens. Include transitive imports and package initializers when needed.
 - **Selected file has changes.** Review the existing work. Use another clean checkout for repairs if you need to keep working changes. Read-only modes still work.
-- **Import or compile errors.** Only the selected files and fixed test dependencies are available. The TypeScript runner targets Node ESM with explicit relative extensions. pytest disables project conftest and plugin autoloading.
+- **Import or compile errors.** Only the selected files and fixed test dependencies are available. The TypeScript runner targets Node ESM with explicit relative extensions and checks unused parameters. TS6133 can block a proposal when an input stops affecting behavior. Existing unused parameters in a selected dependency can also block a run. Review the affected function and keep both default and non-default cases covered. pytest disables project conftest and plugin autoloading.
 - **Tests pass but the result looks wrong.** Decline the write. Add a regression test to the project and retry from a clean revision. The agent can only verify what the selected checks exercise.

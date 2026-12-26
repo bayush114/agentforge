@@ -18,7 +18,7 @@ forge › /edit Fix partial carton rounding and include equality at the free shi
 
 The agent selects relevant sources and tests. You approve the baseline test run, each proposed patch before testing, and the final write. It leaves a verified diff if you decline the write.
 
-[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [Portfolio benchmark](benchmarks/README.md) · [Earlier validation](docs/validation.md)
+[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [v1 reliability results](benchmarks/reliability.md) · [Portfolio benchmark](benchmarks/README.md) · [Earlier validation](docs/validation.md)
 
 ## Install
 
@@ -61,7 +61,7 @@ flowchart TD
   W -.-> L
 ```
 
-**Qwen3.5 9B 4-bit** is the default. The [portfolio benchmark](benchmarks/README.md) compares repository questions, code reviews and repairs using pinned source from two applications. Optional models include the higher-precision `9b-q8`.
+**Qwen3.5 9B 4-bit** is the default. The [v1 evaluation](benchmarks/reliability.md) found that a new prompting strategy lost one of ten cases against the baseline. The release restores the previous default edit prompt. Check answers against the source and cover both positive and negative behaviors with tests. Optional models include the higher-precision `9b-q8`.
 
 Use `/symbol` and `/deps` to check the sources behind an answer. The terminal compares cited locations with the excerpts it supplied. A matching line can still be misinterpreted. Java, SQL and TSX are read-only. Project notes and checkpoints are [opt-in](docs/guide.md#remember-a-project).
 

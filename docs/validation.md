@@ -1,5 +1,9 @@
 # Validation and model selection
 
+## Milestone 4
+
+Read the [v1 reliability report](../benchmarks/reliability.md) for the frozen ten-case evaluation, previous failure investigations, reproducible commands and remaining limitations.
+
 ## Milestone 3
 
 See the [12-case portfolio benchmark](../benchmarks/README.md) for the current controller, evaluation method and limitations. The measurements below describe the earlier release.

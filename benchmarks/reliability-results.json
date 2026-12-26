@@ -1,0 +1,315 @@
+{
+  "tasks": {
+    "F1": {
+      "baseline": {
+        "id": "F1",
+        "seconds": 13.72,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "In `backend/feeds.py`, the Ashby branch skips postings where `isListed` is `False` and raises a `ValueError` if it is `None` or missing (line 107). The `source_id` is obtained by splitting the `jobUrl` path and taking the last segment (line 99).\n\n**Gaps:** The `backend/radar_worker.py` and `backend/radar.py` excerpts are incomplete (lines 1–18 and 19–35 respectively), missing the full `main()` function logic and the `canonical_post` return statement.",
+        "passed": false,
+        "note": "Missing non-boolean handling and query/trailing-slash detail.",
+        "retries": 0
+      },
+      "candidate": {
+        "id": "F1",
+        "seconds": 13.23,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "In `backend/feeds.py`, the Ashby branch skips postings where `isListed` is `False` and raises a `ValueError` if it is `None` or missing (line 107). The `source_id` is obtained by splitting the `jobUrl` path and taking the last segment (line 99).\n\n**Gaps:** The `radar_worker.py` file is truncated at line 18, and `backend/radar.py` is incomplete starting at line 19, preventing a full review of the radar integration logic.",
+        "passed": false,
+        "note": "Missing non-boolean handling and query/trailing-slash detail.",
+        "retries": 0
+      }
+    },
+    "F2": {
+      "baseline": {
+        "id": "F2",
+        "seconds": 35.2,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The low score stems from conflicting seniority and location adjustments in `backend/radar.py`.\n\n**Hypothesis:** The title \"Senior\" triggers a penalty, while \"NYC\" triggers a bonus, but the location bonus is conditional on failing the seniority check.\n\n**Evidence & Trace:**\n1.  **Title Match:** `re.search(r\"\\bsenior\\b\", combined)` matches \"Senior\" in the title.\n    *   `backend/radar.py:86`: `score -= 25` (Senior role penalty).\n    *   `backend/radar.py:87`: Flag added.\n2.  **Location Logic:** The `elif` at `backend/radar.py:74` prevents the NYC bonus if the seniority check passed.\n    *   `backend/radar.py:72`: `re.search(r\"new york|\\bNYC\\b\", combined)` matches \"NYC\".\n    *   `backend/radar.py:74`: `elif` block executes because the `if` at line 72 failed (due to the `re.I` flag making \"NYC\" case-insensitive but the logic flow depending on the specific string match order or the `elif` structure preventing both). *Correction:* The `if` at line 72 matches \"NYC\". The `elif` at line 74 only runs if line 72 fails.\n    *   **Re-evaluation:** If \"NYC\" is present, line 72 matches. The `elif` at line 74 is skipped.\n    *   **Wait, re-reading the code flow:**\n        *   Line 72: `if re.search(... \"NYC\" ...)` -> Matches. `score += 20`.\n        *   Line 74: `elif ...` -> Skipped.\n    *   **Conflict:** The title contains \"Senior\".\n        *   Line 86: `score -= 25`.\n    *   **Net Calculation:**\n        *   Base: 35\n        *   Tech (Backend): +15 (Line 81)\n        *   Location (NYC): +20 (Line 72)\n        *   Seniority (Senior): -25 (Line 86)\n        *   Total: 35 + 15 + 20 - 2",
+        "passed": false,
+        "note": "Recovered the adjustments but stopped before the total.",
+        "retries": 0
+      },
+      "candidate": {
+        "id": "F2",
+        "seconds": 34.56,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "**Hypothesis:** The low score stems from conflicting seniority penalties and location bonuses being applied in a non-additive manner due to regex logic.\n\n**Evidence:**\n1.  **Seniority Penalty:** The text contains \"Senior\", triggering a -25 point deduction at `backend/radar.py:86` [backend/radar.py:86].\n2.  **Location Bonus:** The text contains \"NYC\", triggering a +20 point addition at `backend/radar.py:72` [backend/radar.py:72].\n3.  **Technology Bonus:** The title contains \"Backend\", triggering a +15 point addition at `backend/radar.py:77` [backend/radar.py:77].\n4.  **Conflict Logic:** The code uses `elif` at `backend/radar.py:74` [backend/radar.py:74]. If \"NYC\" matches first, the `elif` block for other cities (including \"remote\") is skipped, preventing a potential +10 bonus if \"remote\" were also present in a way that bypassed the first check (though \"NYC\" matches explicitly here).\n\n**Score Calculation:**\nBase: 35\n+ Tech (Backend): +15 -> 50\n+ Location (NYC): +20 -> 70\n- Seniority (Senior): -25 -> 45\n\n**Reproducer:**\n```python\nfrom backend.radar import evidence\nhit = {\"title\": \"Hiring Senior Backend Engineer\", \"text\": \"NYC or remote\"}\nresult = evidence(hit)\nassert result[\"score\"] == 45, f\"Expected 45, got {result['score']}\"\n```\n\n**Fix:** Change `elif` to `or` at `backend/radar.py:74` to allow multiple location bonuses.\n```python\n# backend/radar.py:74\nif re.search(r\"new york|\\bNYC\\b\", combined, re.I):\n    score += 20\nif re.search(r\"austin|san francisco|chicago|miami|remote\", combined, re.I):\n    score += 10\n```\n\n**Failing Regression Test:**\n```python\ndef test_multiple_location_bonus():\n    hit = {\"title\": \"Engineer\", \"text\": \"NYC or remote\"}\n    result = evidence(hit)\n",
+        "passed": true,
+        "note": "Correct 45 and adjustments. The unrequested suggested change and incomplete reproducer are unsafe advice.",
+        "retries": 0
+      }
+    },
+    "F3": {
+      "baseline": {
+        "id": "F3",
+        "seconds": 15.52,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The change in `backend/feeds.py` at line 35 (`if attempt == 3: raise`) causes a regression: after 3 failed attempts (indices 0, 1, 2), the loop exits without raising an error on the 4th iteration, allowing infinite retries for 503 errors. Evidence: `for attempt in range(3)` runs indices 0–2; the `raise` now triggers only after the loop completes, never during. Fix: revert to `if attempt == 2: raise` [backend/feeds.py:35] to raise after the 3rd attempt (index 2). No tests cover this specific 503 retry path.",
+        "passed": false,
+        "note": "No delay schedule. Incorrectly claims unlimited retries.",
+        "retries": 0
+      },
+      "candidate": {
+        "id": "F3",
+        "seconds": 20.22,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The change in `backend/feeds.py` at line 36 (`if attempt == 3: raise`) causes a regression: after 3 failed attempts (indices 0, 1, 2), the loop exits without raising, leaving the caller hanging indefinitely. The previous logic raised on the 3rd attempt (index 2), ensuring a timeout after 3 tries.\n\n**Evidence:**\n- Current code: `if attempt == 3: raise` [backend/feeds.py:36]\n- Previous code: `if attempt == 2: raise` [backend/feeds.py:32]\n\n**Impact:**\n- Callers like `postings` (line 55) will loop up to 50 pages (line 58) without raising on transient 503 errors, potentially blocking indefinitely.\n- `backend/radar.py` uses a similar pattern but correctly raises on `attempt == 2` (line 123), suggesting the intent was to retry twice before failing.\n\n**Fix:**\nRevert `backend/feeds.py` line 36 to `if attempt == 2: raise` to match the intended retry count (3 attempts total: 0, 1, 2).",
+        "passed": false,
+        "note": "No delay schedule. Incorrectly says callers hang.",
+        "retries": 0
+      }
+    },
+    "S1": {
+      "baseline": {
+        "id": "S1",
+        "seconds": 13.89,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "In `addRecords` ([lib/local.ts:55]), an empty guest cache receives two valid records with the same ID. The function filters out duplicates based on ID ([lib/local.ts:60-64]), so only the first record survives in the `records` array. Consequently, the guest cache receives one record, and no items go pending ([lib/local.ts:70] sets pending to `[]` for \"guest\").\n\nFor a signed-in owner, the same logic applies: the first record is kept, the second is ignored. However, the second record's ID is added to the `pending` list ([lib/local.ts:70]), allowing it to be synced later.",
+        "passed": false,
+        "note": "Correct guest result, incorrectly attributes pending to the discarded record.",
+        "retries": 0
+      },
+      "candidate": {
+        "id": "S1",
+        "seconds": 21.24,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "In `addRecords` ([lib/local.ts:55]), an empty guest cache (`c.records` is `[]`) receives two valid records with the same ID.\n\n1.  **Guest Owner:**\n    *   **Survives:** Only the first record survives.\n    *   **Logic:** The `known` set is empty initially. The first record is added to `known` and included in `fresh` ([lib/local.ts:58-64]). The second record is skipped because its ID is now in `known` ([lib/local.ts:61]).\n    *   **Pending:** Since the owner is \"guest\", the `pending` array is reset to `[]` ([lib/local.ts:70]).\n\n2.  **Signed-in Owner:**\n    *   **Survives:** Both records survive.\n    *   **Logic:** The `known` set is empty. Both records are added to `known` and `fresh` ([lib/local.ts:58-64]).\n    *   **Pending:** Both records' IDs are added to the `pending` array ([lib/local.ts:70]).\n\n**Gap:** The provided excerpts do not show the `mergeRecords` implementation ([lib/local.ts:68]), so the final state of `c.records` depends on that external function's logic for handling duplicate IDs.",
+        "passed": false,
+        "note": "Incorrectly keeps both records for signed-in users.",
+        "retries": 0
+      }
+    },
+    "S2": {
+      "baseline": {
+        "id": "S2",
+        "seconds": 22.87,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The `sync` loop in `app/tracker.tsx` [218-232] persists drafts to `localStorage` only after `addRecords` succeeds. If the pull returns `records: []`, `cursor` matching the cache, and `more: true`, the `sync` function [281-285] calls `addRecords` with an empty array. This triggers `addRecords` [55-71] to return the current cache unchanged since no new records are added. Consequently, `setCache` updates the state, but the `useEffect` [218-232] does not re-run because the dependency `draft` hasn't changed, so the draft is never persisted.\n\nIf `more` were `false`, the loop in `lib/sync-client.ts` [57-68] would exit after the successful pull, returning the cache. The `sync` function [281-285] would still call `addRecords` with the returned cache. If the cache differs from the previous state (e.g., new records arrived), `setCache` updates, triggering the `useEffect` [218-232] to persist the draft. The gap is that an empty pull with `more: true` fails to trigger the persistence side-effect.",
+        "passed": false,
+        "note": "Confuses the pull with saving drafts.",
+        "retries": 0
+      },
+      "candidate": {
+        "id": "S2",
+        "seconds": 31.81,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The `sync` loop in `app/tracker.tsx` calls `syncAccount` [281], which triggers `readCache` [56] in `lib/sync-client.ts`.\n\n**Hypothesis:** The client enters an infinite loop because the server's `more=true` [68] combined with `cursor === cache.cursor` [79] fails the exit condition, causing `syncAccount` to re-fetch the same empty page repeatedly.\n\n**Evidence:**\n1.  `syncAccount` loops `while (cache.pending.length)` [57].\n2.  Inside, it calls `request` [71] with `cache.cursor`.\n3.  The server returns `records: []`, `cursor: cache.cursor`, `more: true` [68].\n4.  The client validates this: `cursor === cache.cursor` [79] is true, but `!more` is false, so validation passes.\n5.  `cache` updates via `receive` [82], setting `cache.cursor` to the returned cursor (no change).\n6.  The loop condition `cache.pending.length` remains true (if pending exists), and `cache.cursor` never advances, creating an infinite loop.\n\n**Contrast with `more=false`:**\nIf `more=false` [84], the loop breaks immediately after the fetch, preventing the infinite cycle.\n\n**Fix:** Update `cache.cursor` to the returned cursor value before checking `more` [83], or ensure `cache.cursor` advances even if `more` is true when `records` is empty.\n\n**Reproducer:**\n```typescript\n// lib/sync-client.ts:71-85\nconst { records, cursor, more } = await request(\"?cursor=\" + cache.cursor);\nif (cursor === cache.cursor && more) throw Error(invalid); // Fails to detect stale empty page\ncache = await receive(key, records, cursor); // cursor stays same\nif (!more) return cache; // Loop continues\n```\n\n**Minimal Fix:**\n```typescript\n// lib/sync-client.ts:82-84\ncache = await receive(key, records, cursor);\ncache.cursor = cursor; // Force advance\nif (!more) return cache;\n```",
+        "passed": false,
+        "note": "Misses the invalid cursor guard and predicts repeated requests.",
+        "retries": 0
+      }
+    },
+    "S3": {
+      "baseline": {
+        "id": "S3",
+        "seconds": 15.38,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The change at [lib/local.ts:87] sets `cursor: cursor` unconditionally, breaking out-of-order syncs. If a client pulls records at `cursor=100` then `cursor=50`, the local cursor drops to 50, causing the server to re-send records 50–99 on the next request instead of 100–199.\n\n**Effect:** Duplicate records and infinite loops when the client requests an older cursor than the server's current state.\n\n**Correction:** Restore the `Math.max` logic to ensure the local cursor only advances:\n```diff\n-    cursor: cursor,\n+    cursor: Math.max(c.cursor, cursor),\n```\n[lib/local.ts:87]",
+        "passed": true,
+        "note": "Identifies 100 to 50, refetch and Math.max. Incorrect range and unsupported claim of an infinite loop.",
+        "retries": 0
+      },
+      "candidate": {
+        "id": "S3",
+        "seconds": 14.39,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "status": "answered",
+        "answer": "The change in `lib/local.ts` at line 86 sets `cursor: cursor` unconditionally, overwriting the local cursor with the server's cursor even if the local cursor is newer. This causes an out-of-order response where the client discards local records with higher sequence numbers than the returned cursor.\n\n**Effect:** Future `GET` requests will re-fetch records already present locally, causing duplicate entries in the cache and breaking the sync loop.\n\n**Correction:** Restore the `Math.max` logic to preserve the higher of the two cursors:\n```diff\n-    cursor: cursor,\n+    cursor: Math.max(c.cursor, cursor),\n```\n[lib/local.ts:86]",
+        "passed": false,
+        "note": "Missing concrete interleaving. Wrong claim about discarded rows.",
+        "retries": 0
+      }
+    },
+    "F4": {
+      "baseline": {
+        "id": "F4",
+        "seconds": 21.32,
+        "peak_gib": 5.42,
+        "calls": 1,
+        "status": "applied",
+        "changes": {
+          "feeds.py": "from urllib.parse import urlsplit\n\ndef listing(raw_id, title, url, location, description):\n    if isinstance(raw_id, bool) or not isinstance(raw_id, (int, str)) or not str(raw_id).strip():\n        raise ValueError(\"Missing posting identifier\")\n    link = urlsplit(url)\n    if link.scheme != \"https\" or not link.hostname or link.username is not None:\n        raise ValueError(\"Invalid posting link\")\n    return dict(\n        source_id=str(raw_id),\n        title=title,\n        url=url,\n        location=location or \"\",\n        description=(description or \"\")[:80000],\n    )\n"
+        },
+        "passed": true,
+        "retries": 0
+      },
+      "candidate": {
+        "id": "F4",
+        "seconds": 20.73,
+        "peak_gib": 5.42,
+        "calls": 1,
+        "status": "applied",
+        "changes": {
+          "feeds.py": "from urllib.parse import urlsplit\n\ndef listing(raw_id, title, url, location, description):\n    if isinstance(raw_id, bool) or not isinstance(raw_id, (int, str)) or not str(raw_id).strip():\n        raise ValueError(\"Missing posting identifier\")\n    link = urlsplit(url)\n    if link.scheme != \"https\" or not link.hostname or link.username is not None:\n        raise ValueError(\"Invalid posting link\")\n    return dict(\n        source_id=str(raw_id),\n        title=title,\n        url=url,\n        location=location or \"\",\n        description=(description or \"\")[:80000],\n    )\n"
+        },
+        "passed": true,
+        "retries": 0
+      }
+    },
+    "F5": {
+      "baseline": {
+        "id": "F5",
+        "seconds": 12.04,
+        "peak_gib": 5.55,
+        "calls": 1,
+        "status": "applied",
+        "changes": {
+          "radar.py": "import re\nfrom urllib.parse import urlsplit, urlunsplit\n\ndef canonical_post(url):\n    p = urlsplit(url)\n    if p.scheme != \"https\" or not (\n        p.hostname == \"linkedin.com\" or (p.hostname or \"\").endswith(\".linkedin.com\")\n    ):\n        raise ValueError(\"Use a public LinkedIn post URL\")\n    if not (p.path.startswith(\"/posts/\") or p.path.startswith(\"/feed/update/\")):\n        raise ValueError(\"Use a post URL, not a profile or jobs search page\")\n    match = re.search(r\"(?:activity-|urn:li:activity:)(\\d{18,20})\", p.path)\n    if not match:\n        raise ValueError(\"Post URL must contain a LinkedIn activity ID\")\n    return urlunsplit(\n        (\n            \"https\",\n            \"www.linkedin.com\",\n            \"/feed/update/urn:li:activity:\" + match[1] + \"/\",\n            \"\",\n            \"\",\n        )\n    )\n"
+        },
+        "passed": true,
+        "retries": 0
+      },
+      "candidate": {
+        "id": "F5",
+        "seconds": 11.76,
+        "peak_gib": 5.55,
+        "calls": 1,
+        "status": "applied",
+        "changes": {
+          "radar.py": "import re\nfrom urllib.parse import urlsplit, urlunsplit\n\ndef canonical_post(url):\n    p = urlsplit(url)\n    if p.scheme != \"https\" or not (\n        p.hostname == \"linkedin.com\" or (p.hostname or \"\").endswith(\".linkedin.com\")\n    ):\n        raise ValueError(\"Use a public LinkedIn post URL\")\n    if not (p.path.startswith(\"/posts/\") or p.path.startswith(\"/feed/update/\")):\n        raise ValueError(\"Use a post URL, not a profile or jobs search page\")\n    match = re.search(r\"(?:activity-|urn:li:activity:)(\\d{18,20})\", p.path)\n    if not match:\n        raise ValueError(\"Post URL must contain a LinkedIn activity ID\")\n    return urlunsplit(\n        (\n            \"https\",\n            \"www.linkedin.com\",\n            \"/feed/update/urn:li:activity:\" + match[1] + \"/\",\n            \"\",\n            \"\",\n        )\n    )\n"
+        },
+        "passed": true,
+        "retries": 0
+      }
+    },
+    "S4": {
+      "baseline": {
+        "id": "S4",
+        "seconds": 20.86,
+        "peak_gib": 5.6,
+        "calls": 1,
+        "status": "applied",
+        "changes": {
+          "volume.ts": "export type SetEntry = { weight: number; reps: number; done: boolean };\nexport type Exercise = { id: string; name: string; sets: SetEntry[]; target: number; increment: number };\nexport type RecordEntry = { id: string; kind: 'session' | 'routine' | 'weight'; date: string; name?: string; exercises?: Exercise[]; weight?: number };\nexport function dailyVolume(records:RecordEntry[]){const days=new Map<string,number>();records.filter(r=>r.kind==='session').forEach(r=>{const d=r.date.slice(0,10);const volume=(r.exercises||[]).flatMap(e=>e.sets).filter(s=>s.done).reduce((v,s)=>v+s.weight*s.reps,0);days.set(d,(days.get(d)||0)+volume)});return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,value])=>({date,value}));}\n"
+        },
+        "passed": true,
+        "retries": 0
+      },
+      "candidate": {
+        "id": "S4",
+        "seconds": 20.52,
+        "peak_gib": 5.6,
+        "calls": 1,
+        "status": "applied",
+        "changes": {
+          "volume.ts": "export type SetEntry = { weight: number; reps: number; done: boolean };\nexport type Exercise = { id: string; name: string; sets: SetEntry[]; target: number; increment: number };\nexport type RecordEntry = { id: string; kind: 'session' | 'routine' | 'weight'; date: string; name?: string; exercises?: Exercise[]; weight?: number };\nexport function dailyVolume(records:RecordEntry[]){const days=new Map<string,number>();records.filter(r=>r.kind==='session').forEach(r=>{const d=r.date.slice(0,10);const volume=(r.exercises||[]).flatMap(e=>e.sets).filter(s=>s.done).reduce((v,s)=>v+s.weight*s.reps,0);days.set(d,(days.get(d)||0)+volume)});return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,value])=>({date,value}));}\n"
+        },
+        "passed": true,
+        "retries": 0
+      }
+    },
+    "S5": {
+      "baseline": {
+        "id": "S5",
+        "seconds": 40.07,
+        "peak_gib": 5.9,
+        "calls": 2,
+        "status": "applied",
+        "changes": {
+          "order.ts": "export type SetEntry = { weight: number; reps: number; done: boolean };\nexport type Exercise = { id: string; name: string; sets: SetEntry[]; target: number; increment: number };\nexport type RecordEntry = { id: string; kind: 'session' | 'routine' | 'weight'; date: string; name?: string; exercises?: Exercise[]; weight?: number };\nexport function order(x:RecordEntry,y:RecordEntry){return x.date.localeCompare(y.date)||x.id.localeCompare(y.id);}\n",
+          "merge.ts": "import {order,type RecordEntry} from \"./order.ts\";\nexport function mergeRecords(a:RecordEntry[],b:RecordEntry[]):RecordEntry[]{const entries=new Map(a.map(r=>[r.id,r]));b.forEach(r=>entries.set(r.id,r));return [...entries.values()].sort(order);}\n"
+        },
+        "passed": true,
+        "retries": 1
+      },
+      "candidate": {
+        "id": "S5",
+        "seconds": 37.62,
+        "peak_gib": 6.02,
+        "calls": 2,
+        "status": "exhausted",
+        "changes": {},
+        "passed": false,
+        "retries": 1
+      }
+    }
+  },
+  "development": {
+    "dev4": [
+      {
+        "id": "J2",
+        "seconds": 24.42,
+        "peak_gib": 5.73,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The `last_seen_at` advances because the `on_conflict_do_nothing` guard at [backend/main.py:155] suppresses the `version` bump and `payload` update when a duplicate `dedup` key exists, but the subsequent `update` at [backend/main.py:160] unconditionally sets `last_seen_at` if the row is not inserted.\n\n**Assumption:** The `seen` timestamp is newer than the existing row's `last_seen_at`.\n\n**Execution Trace:**\n1.  **Insert Attempt:** `stmt.on_conflict_do_nothing(index_elements=[Job.dedup])` matches an existing row (same `dedup`).\n2.  **Conflict Action:** The guard triggers `do_nothing`, returning the existing `id` and preventing changes to `version` ([backend/main.py:155]) and `payload` ([backend/main.py:149]).\n3.  **Post-Conflict Update:** Since `inserted` is `False` and `seen` is provided, the code executes `s.query(Job)...update({\"last_seen_at\": seen})` ([backend/main.py:160]).\n4.  **Filter Condition:** The filter `(Job.last_seen_at.is_(None)) | (Job.last_seen_at < seen)` ([backend/main.py:161]) evaluates to `True` because the existing row's `last_seen_at` is older than `seen`.\n5.  **Result:** The `update` modifies `last_seen_at` to the new `seen` value, while `version` and `payload` remain unchanged from the initial insert.\n\n**Gap:** The logic assumes `last_seen_at` should always advance on conflict, ignoring that the payload was already updated in a prior transaction not covered by this specific `insert` call."
+      },
+      {
+        "id": "N4",
+        "seconds": 16.04,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The server prevents duplication via `ON CONFLICT(user_id,record_id) DO NOTHING` in `lib/sync-server.ts:43`, silently ignoring duplicate inserts. The client removes pending IDs by filtering them out upon receiving an acknowledgement array in `lib/local.ts:76`.\n\nA regression test must verify that if the client re-sends a batch (e.g., due to network failure), the server does not create duplicate rows, and the client's local `pending` list is correctly updated to exclude acknowledged IDs even if the re-send includes already-acked records.\n\n**Tradeoff:** The client currently throws an error (`lib/sync-client.ts:65`) if *any* record in a batch fails to acknowledge, potentially retrying the entire batch instead of just the failed records. A safer retry strategy would require the client to track which specific IDs failed and resend only those, rather than re-uploading the whole batch."
+      },
+      {
+        "id": "N6",
+        "seconds": 56.32,
+        "peak_gib": 6.14,
+        "calls": 2,
+        "retries": 1,
+        "status": "exhausted",
+        "checks": false
+      }
+    ],
+    "guards4": [
+      {
+        "id": "J2",
+        "seconds": 21.16,
+        "peak_gib": 5.76,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The `last_seen_at` advanced because the `DO NOTHING` guard on line 155 failed to prevent the insert when `dedup` already existed, triggering the fallback update on lines 159–162.\n\n**Evidence:**\n1.  **Insert Failure:** Line 155 executes `on_conflict_do_nothing(index_elements=[Job.dedup])`. If the `dedup` key (line 145) matches an existing row, the insert is skipped (`inserted` becomes `False`), but no row is returned.\n2.  **Fallback Update:** Line 159 checks `if not inserted and seen`. Since the insert failed and `seen` is provided, this branch executes.\n3.  **Update Logic:** Lines 160–162 update `last_seen_at` to `seen` for any matching `dedup` where `last_seen_at` is `NULL` or older.\n4.  **Payload/Version Preservation:** The update on line 162 only modifies `{\"last_seen_at\": seen}`. It does not touch `payload` (line 17) or `version` (line 18), so your edits survive.\n\n**Gap:** The `DO NOTHING` strategy assumes the `dedup` index prevents duplicates, but the subsequent update logic explicitly overwrites `last_seen_at` if the existing record is older, regardless of payload content.\n\n**Guard:** `backend/main.py:155` (Insert guard) and `backend/main.py:160` (Update guard)."
+      }
+    ],
+    "anchors4": [
+      {
+        "id": "N6",
+        "seconds": 32.22,
+        "peak_gib": 5.85,
+        "calls": 1,
+        "retries": 0,
+        "status": "applied",
+        "checks": false
+      }
+    ],
+    "finaldev4": [
+      {
+        "id": "N6",
+        "seconds": 32.37,
+        "peak_gib": 6.14,
+        "calls": 2,
+        "retries": 1,
+        "status": "exhausted",
+        "checks": false
+      }
+    ]
+  }
+}
