@@ -1,0 +1,132 @@
+[
+  {
+    "model": "7b",
+    "suite": "node",
+    "seed": false,
+    "status": "exhausted",
+    "files_changed": 0,
+    "load_s": 1.74,
+    "generation_s": [
+      6.78,
+      7.93
+    ],
+    "elapsed_s": 20.75,
+    "peak_mlx_gib": 4.75,
+    "peak_rss_gib": 3.36
+  },
+  {
+    "model": "7b",
+    "suite": "pytest",
+    "seed": false,
+    "status": "exhausted",
+    "files_changed": 0,
+    "load_s": 2.74,
+    "generation_s": [
+      6.88,
+      6.76
+    ],
+    "elapsed_s": 17.06,
+    "peak_mlx_gib": 4.64,
+    "peak_rss_gib": 2.49
+  },
+  {
+    "model": "14b",
+    "suite": "node",
+    "seed": false,
+    "status": "applied",
+    "files_changed": 2,
+    "load_s": 2.63,
+    "generation_s": [
+      25.54
+    ],
+    "elapsed_s": 31.24,
+    "peak_mlx_gib": 8.44,
+    "peak_rss_gib": 4.99
+  },
+  {
+    "model": "14b",
+    "suite": "pytest",
+    "seed": false,
+    "status": "exhausted",
+    "files_changed": 0,
+    "load_s": 3.14,
+    "generation_s": [
+      13.51,
+      12.58
+    ],
+    "elapsed_s": 29.87,
+    "peak_mlx_gib": 8.56,
+    "peak_rss_gib": 2.26
+  },
+  {
+    "model": "9b",
+    "suite": "node",
+    "seed": false,
+    "status": "applied",
+    "files_changed": 2,
+    "load_s": 1.68,
+    "generation_s": [
+      11.92
+    ],
+    "elapsed_s": 16.81,
+    "peak_mlx_gib": 5.77,
+    "peak_rss_gib": 5.13
+  },
+  {
+    "model": "9b",
+    "suite": "pytest",
+    "seed": false,
+    "status": "applied",
+    "files_changed": 2,
+    "load_s": 1.89,
+    "generation_s": [
+      8.97,
+      13.73
+    ],
+    "elapsed_s": 25.58,
+    "peak_mlx_gib": 5.85,
+    "peak_rss_gib": 5.13
+  },
+  {
+    "model": "14b",
+    "suite": "node",
+    "seed": true,
+    "status": "applied",
+    "files_changed": 2,
+    "load_s": 2.62,
+    "generation_s": [
+      28.6
+    ],
+    "elapsed_s": 36.03,
+    "peak_mlx_gib": 8.6,
+    "peak_rss_gib": 4.78
+  },
+  {
+    "model": "14b",
+    "suite": "pytest",
+    "seed": true,
+    "status": "exhausted",
+    "files_changed": 0,
+    "load_s": 2.78,
+    "generation_s": [
+      15.06
+    ],
+    "elapsed_s": 18.78,
+    "peak_mlx_gib": 8.6,
+    "peak_rss_gib": 4.97
+  },
+  {
+    "model": "9b",
+    "suite": "node",
+    "seed": true,
+    "status": "applied",
+    "files_changed": 2,
+    "load_s": 1.7,
+    "generation_s": [
+      12.35
+    ],
+    "elapsed_s": 17.2,
+    "peak_mlx_gib": 6.14,
+    "peak_rss_gib": 5.13
+  }
+]

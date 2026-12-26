@@ -2,84 +2,74 @@
 
 [![AgentForge CI](https://github.com/bayush114/agentforge/actions/workflows/ci.yml/badge.svg)](https://github.com/bayush114/agentforge/actions/workflows/ci.yml)
 
-A local coding agent for small Python repairs on Apple silicon. Choose a tracked file and its tests. Qwen reads those inputs, proposes a plan and an exact edit, and gets a limited number of retries. You review the diff before the candidate runs and again before it can change your checkout.
+A terminal coding assistant that runs on your Apple silicon Mac. Ask about a repository, plan a change, review a diff or approve a repair across Python or TypeScript files. After setup, the model and test tools run locally. No API key, remote inference or background server is required.
 
-**Example from a real local run** · Two tests caught a batch counter dropping the last partial batch. The model proposed this one-line fix. All four cases passed, including an input too large for exact floating-point division.
+**Start with a question.** In a personal Git repository, launch `forge` and type a request.
 
-```diff
- def batches(count, size):
-     """Number of batches needed to process count items."""
--    return count // size
-+    return (count + size - 1) // size
+```text
+forge › Where do we calculate shipping charges?
+forge › /plan Add a configurable free shipping threshold
+forge › /review Check my changes for rounding errors
+forge › /edit Fix partial carton rounding and include equality at the free shipping threshold
 ```
 
-## Try the demo
+The agent selects relevant sources and tests. You approve the baseline test run, each proposed patch before testing, and the final write. It leaves a verified diff if you decline the write.
 
-Use an Apple silicon Mac with Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.13 and `/usr/bin/sandbox-exec`. The tested environment used a framework installation of Python 3.13.16. Allow space for the 4.3 GB weights, Python dependencies and caches.
+[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [Benchmark and validation](docs/validation.md)
+
+## Install
+
+Use an Apple silicon Mac with Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.13, Node 26, npm and `/usr/bin/sandbox-exec`. Allow space for roughly 6 GB of default model weights plus dependencies and caches. The initial setup needs internet access.
 
 ```sh
 git clone https://github.com/bayush114/agentforge.git
 cd agentforge
 uv venv --python 3.13 .venv
 uv pip sync requirements-mac.lock
-.venv/bin/python -m agentforge download
-.venv/bin/python -m agentforge demo
+uv pip install --target .pytest-deps -r requirements-test.lock
+npm ci --ignore-scripts --no-audit --no-fund
+./forge download
+./forge demo
 ```
 
-Installation and the initial public model download need the internet. Inference uses a pinned, cached MLX snapshot with no server, API key or paid fallback. The demo automatically approves only its fixed disposable repository. Look for `Outcome: applied` and inspect the printed run directory. The temporary checkout is discarded. Generation can vary by runtime and hardware.
-
-## Use a personal repository
-
-Launch from this trusted AgentForge checkout. Pass the root of a personal Git repository you trust and paths relative to that root. For example, if the project has a module called `labels.py` and tests in `test_labels.py`, run
+The demo runs on a fixed disposable repository. To start chat, run `./forge /path/to/personal-repo`. For a shorter command, use a directory already on your PATH and leave any existing command untouched.
 
 ```sh
-.venv/bin/python -m agentforge run ~/code/my-project \
-  --edit labels.py --test test_labels.py \
-  --task "Remove duplicate string labels in first-seen order. Preserve case and leave inputs unchanged." \
-  --attempts 2
+mkdir -p "$HOME/.local/bin"
+ln -s "$PWD/forge" "$HOME/.local/bin/forge"
+forge ~/code/my-project
 ```
 
-- Repeat `--test` for more unittest files. Include imported modules with `--context path.py`. Use standard-library-only tests. The runner copies only selected files and omits site packages.
-- Selected files must match HEAD and the index. Use ordinary relative Python file names, UTF-8 and LF endings with a final newline. The limit is 12 files and 20,000 bytes total. Links are refused. Unrelated work stays outside the test copy.
-- Type `yes` to run the baseline, then to test each reviewed proposal. Only a passing patch is offered for application. Declining that last prompt leaves a tested patch for later review. Applying changes one file without staging, committing or pushing.
-- A rejected response or failed candidate uses one attempt. The default is two, with a maximum of three. Exhaustion leaves the source untouched. A refused test stops the run.
-- Each private directory under `~/.agentforge/runs/` contains `events.jsonl`, a diff for each valid proposal and `verified.diff` if tests passed. Keep logs private. They can contain source fragments, paths and model output. Never put secrets in tasks or selected files.
-
-## Architecture
+## How an edit works
 
 ```mermaid
 flowchart TD
-  G[Explicit Git inputs] --> B[Approve baseline tests]
-  B --> M[Local MLX plan and edit]
-  M --> V{Exact match and valid Python?}
-  V -->|No| R{Retry budget left?}
-  V -->|Yes| D[Review diff and approve test]
-  D --> S[Disposable macOS test process]
-  S -->|Failed| R
-  R -->|Yes, include feedback| M
-  R -->|No| X[Stop without applying]
-  S -->|Passed| P[Save verified diff]
-  P -->|Approved| A[Recheck inputs and git apply]
-  P -->|Declined| X
-  D -.-> J[Private run journal and diffs]
-  S -.-> J
-  A -.-> J
+  Q[Question or command] --> I[Tracked files and import graph]
+  I --> R[Local read-only answer]
+  I --> A[Edit scope and baseline approval]
+  A --> M[MLX plan and proposed edits]
+  M --> V[Validate paths and preview full diff]
+  V --> T[Approve sandboxed tests]
+  T -->|Failure within retry budget| M
+  T -->|Pass| D[Save verified diff]
+  D -->|Approve| W[Recheck and apply transaction]
+  W --> U[Guarded undo]
+  T -.-> L[Private run journal]
+  W -.-> L
 ```
 
-See [design, model choice and trust boundaries](docs/architecture.md) and [validation evidence](docs/validation.md).
+The default **Qwen3.5 9B 4-bit** solved both synthetic two-module tasks in a small local comparison. The 7B and 14B checkpoints remain optional. Read the [measured results](docs/validation.md) before choosing a model.
 
 ## Test the controller
 
 ```sh
-python3.13 -m unittest discover -s tests -v
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m agentforge.benchmark 9b pytest
+.venv/bin/python -m agentforge.benchmark 9b node --seed
 ```
 
-The suite needs only Python and Git. CI runs on Ubuntu and macOS with scripted model responses. The macOS job also starts real sandboxed processes. CI never downloads model weights. Use the demo for a live inference check. To exercise a forced first failure followed by one real model retry on the fixed synthetic task, run
+GitHub Actions exercises the controller on Linux and the actual sandbox on macOS using scripted responses. Live model checks are opt-in.
 
-```sh
-AGENTFORGE_LIVE=1 .venv/bin/python -m unittest discover -s tests -p test_live.py
-```
+## Limits
 
-## Scope
-
-One edit per proposal, one editable file and Python unittest today. No arbitrary shell tool, background service or autonomous Git writes beyond an approved working-tree patch. Run your full project suite separately. The test sandbox reduces access but cannot establish the correctness or safety of generated code. Do not point this at untrusted repositories, work material or personal records.
+Use trusted personal projects and non-sensitive inputs. Editing supports up to five clean tracked sources of one language, one exact replacement per file and a combined 20 KB snapshot. Tests run against selected files with a fixed toolchain. Arbitrary project scripts, external services, package installation during runs and mixed-language builds are outside this scope. Read-only analysis uses excerpts and can be wrong. Always review the diff and run your project's complete checks before merging.
