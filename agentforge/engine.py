@@ -12,7 +12,10 @@ from .runner import run_tests
 
 
 class Journal:
-    def __init__(self, base=None):
+    def __init__(self, base=None, resume=None):
+        if resume:
+            self.path = resume
+            return
         base = base or Path.home() / ".agentforge" / "runs"
         base.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.path = Path(tempfile.mkdtemp(prefix="run-", dir=base))
@@ -25,13 +28,17 @@ class Journal:
             os.fsync(out.fileno())
 
 
-def proposal(raw, source):
+def decode(raw):
     if len(raw) > 12000:
         raise ValueError("Response too long")
     message = raw.strip()
     if message.startswith("```json\n") and message.endswith("```"):
         message = message[8:-3]
-    obj = json.loads(message)
+    return json.loads(message)
+
+
+def proposal(raw, source, python=True):
+    obj = decode(raw)
     if not isinstance(obj, dict) or set(obj) != {"plan", "old", "new"}:
         raise ValueError("Return plan, old and new only")
     if not all(isinstance(v, str) for v in obj.values()) or not obj["plan"].strip():
@@ -48,8 +55,36 @@ def proposal(raw, source):
         raise ValueError("Invalid, sensitive or empty edit")
     if any(not c.isprintable() and c not in "\n\t" for c in result):
         raise ValueError("Unsupported control character")
-    compile(result, "<proposal>", "exec", dont_inherit=True)
+    if python:
+        compile(result, "<proposal>", "exec", dont_inherit=True)
     return obj["plan"], result
+
+
+def edits(raw, editable):
+    data = decode(raw)
+    if len(editable) == 1 and isinstance(data, dict) and "edits" not in data:
+        name = next(iter(editable))
+        plan, code = proposal(raw, editable[name], name.endswith(".py"))
+        return plan, {name: code}
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"plan", "edits"}
+        or not isinstance(data["edits"], list)
+        or not 1 <= len(data["edits"]) <= len(editable)
+    ):
+        raise ValueError("Return a plan and an edits array")
+    changes = {}
+    for edit in data["edits"]:
+        if not isinstance(edit, dict) or set(edit) != {"path", "old", "new"}:
+            raise ValueError("Use path, old and new for every edit")
+        name = edit["path"]
+        if not isinstance(name, str) or name not in editable or name in changes:
+            raise ValueError("Edit each authorized source at most once")
+        payload = json.dumps(
+            {"plan": data["plan"], "old": edit["old"], "new": edit["new"]}
+        )
+        _, changes[name] = proposal(payload, editable[name], name.endswith(".py"))
+    return data["plan"], changes
 
 
 def display(value):
@@ -67,7 +102,9 @@ def execute(
     approve,
     *,
     attempts=2,
-    runner=run_tests,
+    runner=None,
+    suite=None,
+    revision=REVISION,
     logs=None,
 ):
     journal = Journal(logs)
@@ -79,8 +116,10 @@ def execute(
         return accepted
 
     def check(files, attempt):
-        result = runner(files, tests)
-        log("tests", attempt=attempt, status=result.status)
+        result = (
+            runner(files, tests) if runner else run_tests(files, tests, suite=suite)
+        )
+        log("tests", attempt=attempt, status=result.status, suite=suite)
         print("Test status:", result.status)
         display(result.detail)
         return result
@@ -100,21 +139,35 @@ def execute(
             raise ValueError("Choose 1–3 attempts and a short non-sensitive task")
         root = root.resolve()
         head, files = before = workspace.snapshot(root, target, tests, context)
+        names = workspace.targets(target)
+        suite = suite or ("node" if names[0].endswith(".ts") else "unittest")
+        if (suite == "node") != names[0].endswith(".ts"):
+            raise ValueError("Wrong test runner for the selected language")
         log(
             "inspected",
             head=head,
             target=target,
             inputs=list(files),
-            revision=REVISION,
+            revision=revision,
             limit=attempts,
         )
-        print("HEAD", head, "Editable:", target, "Read-only:", *tests, *context)
+        print(
+            "HEAD",
+            head,
+            "Editable:",
+            *names,
+            "Tests:",
+            suite,
+            *tests,
+            "Context:",
+            *context,
+        )
         if not allowed("Run selected baseline tests in the macOS sandbox"):
             return finish("declined")
         baseline = check(files, 0)
         request = {
             "task": task,
-            "editable": {target: files[target]},
+            "editable": {n: files[n] for n in names},
             "read_only": {n: files[n] for n in tests + context},
             "baseline": baseline.detail or baseline.status,
         }
@@ -122,14 +175,15 @@ def execute(
             log("generation", attempt=attempt)
             raw = model(request)
             try:
-                plan, result = proposal(raw, files[target])
+                plan, changes = edits(raw, request["editable"])
             except (ValueError, SyntaxError, RecursionError) as exc:
                 log("rejected", attempt=attempt, reason=type(exc).__name__)
+                print("Rejected:", type(exc).__name__)
                 request["feedback"] = (
                     f"Invalid response: {str(exc)[:180]}. Try a smaller exact edit."
                 )
                 continue
-            patch = workspace.diff(target, files[target], result)
+            patch = "".join(workspace.diff(n, files[n], s) for n, s in changes.items())
             name = f"attempt-{attempt}.diff"
             (journal.path / name).write_text(patch)
             log("proposed", attempt=attempt, diff=name, plan=plan[:500])
@@ -137,7 +191,7 @@ def execute(
             display(patch)
             if not allowed("Test this exact edit in a disposable copy"):
                 return finish("declined")
-            checked = check({**files, target: result}, attempt)
+            checked = check({**files, **changes}, attempt)
             if checked.status != "passed":
                 request["feedback"] = {
                     "failed_patch": patch,
@@ -148,7 +202,9 @@ def execute(
             (journal.path / "verified.diff").write_text(patch)
             if not allowed("Apply the tested diff to the working tree without staging"):
                 return finish("review")
-            workspace.apply(root, before, target, tests, context, patch)
+            workspace.apply(
+                root, before, target, tests, context, patch, changes, journal.path
+            )
             return finish("applied")
         return finish("exhausted")
     except BaseException as exc:
