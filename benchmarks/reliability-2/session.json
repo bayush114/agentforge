@@ -1,0 +1,82 @@
+[
+  {
+    "case": "S1",
+    "answer": "Result: [[4,24,8],[8,9,2],[12,11,0]]\nOrder 4 forms four joined rows. The left join keeps order 12."
+  },
+  {
+    "case": "S2",
+    "answer": "Result: [[\"a\",1,5],[\"b\",1,8],[\"a\",2,4],[\"b\",3,-4],[\"a\",4,-7]]\nSubtract each key's previous n in sequence order, starting from zero."
+  },
+  {
+    "case": "P1",
+    "answer": "Result: [3,16]\nThe first delays sum to 16. The next capped delay brings the total to 33, over budget."
+  },
+  {
+    "case": "P2",
+    "answer": "Result: [18,7,4]\nRetained parcel counts are 4, 5, 2 and 7."
+  },
+  {
+    "case": "A1",
+    "answer": "Result: 1611894784\nEach of three replicas rounds up to 536948736 bytes, plus 1048576 shared bytes."
+  },
+  {
+    "case": "A2",
+    "answer": "Result: \"14/25\"\nSeven eighths times sixteen twenty-fifths."
+  },
+  {
+    "case": "C1",
+    "answer": "Result: false\nCart, rate and stock give dependencies 1→2→3→1."
+  },
+  {
+    "case": "C2",
+    "answer": "Result: true\nOne valid serial order is 4, 3, 2, 1."
+  },
+  {
+    "case": "N1",
+    "answer": "Result: [42,43]\nThe committed next offset is 42."
+  },
+  {
+    "case": "N2",
+    "answer": "Result: [[5,9],[5,9]]\nBoth remaining revision 8 rows belong on page two."
+  },
+  {
+    "case": "N3",
+    "answer": "Result: [72,73,2]\nThe new policy accepts 72 then 73 and rejects two stale writes."
+  },
+  {
+    "case": "N4",
+    "answer": "Result: [18,17,1]\nScan finishes at 13 then 11, while the test branch ends at 12."
+  },
+  {
+    "case": "N5",
+    "answer": "Result: [3,215,300]\nAttempts start at 0, 100 and 215. Equality is allowed."
+  },
+  {
+    "case": "N6",
+    "answer": "Result: [560,200,280]\n80 contributes four times after join but covers two paid orders. 120 covers one."
+  },
+  {
+    "case": "N7",
+    "answer": "Result: [60,12,18]\nDefault precedes 17, Pine changes again at 24, staging does not apply."
+  },
+  {
+    "case": "N8",
+    "answer": "Result: [\"09:23\",\"unknown\"]\nThe last two observations straddle the deadline."
+  },
+  {
+    "case": "N9",
+    "answer": "Result: [1,5,false]\nThe null computation deletes b and putIfAbsent preserves a."
+  },
+  {
+    "case": "N10",
+    "answer": "Result: [215,65,77]\n215 of 280 succeeded."
+  },
+  {
+    "case": "N11",
+    "answer": "Result: [3,3,2]\nThree unique keys committed and the first missed its email."
+  },
+  {
+    "case": "N12",
+    "answer": "Result: [0,false,15]\nBoth explicit overrides are preserved and ttl comes from the region."
+  }
+]
