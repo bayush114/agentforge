@@ -10,7 +10,20 @@
 4. Try “Review this pseudocode for races” or “Design a rollout with rollback criteria.” Select a role manually if Auto misses your intent. Code in a reply is an untested suggestion. This app cannot access a repository, run tests, apply changes or open links.
 5. **Stop** ends a generation and releases the worker. **Unload model** releases it between questions. It also unloads automatically after five idle minutes. Command–Q or closing the window quits the app. There is no background server to manage.
 
-Auto normally chooses Qwen3.5 9B 4-bit. For brief general or learning questions without attachments, “Quick answer” or “Fast reply” at the start of a new chat can select the smaller cached 7B. If only 7B is installed, short simple questions may fall back to it. An unavailable explicit model or harder task never falls back to an external service. Manual choices apply until you change the conversation.
+When installed, **GPT-OSS 20B** is the default for model answers. **Direct** means a short first-turn prompt. Attachments, follow-ups, style preferences and manual specializations use the longer guidance. **Qwen3.5 9B** remains available for a quicker start and a larger input budget. It remains the default without the optional GGUF runtime. For brief general or learning questions without attachments, “Quick answer” or “Fast reply” at the start of a new chat can select the smaller cached 7B. If only 7B is installed, short simple questions may fall back to it. An unavailable explicit model or harder task never falls back to an external service. Manual choices apply until you change the conversation.
+
+## Get a checkable answer
+
+Start a **new conversation** with both selectors on **Auto**, no attachment and no style override. Try one example at a time, including the backticks around snippets.
+
+- `Compute (1001 + 63) // 64` gives 16.
+- SQLite rows? `SELECT 6*7` gives one row with 42.
+- Python output? `sum(i*i for i in range(4))` gives 14.
+- Is `R1(A) R2(B) W1(B) W2(A)` conflict serializable? The cycle rules it out.
+
+A **Local check** label means the worker evaluated that one supplied example with no language-model call. It reports the method and scope. Use a single fenced block tagged `sql`, `python` or `schedule` for multiple lines. Provide SQL data inline using `VALUES` or a common table expression. Checks cannot see a database, repository or attachment. The Python subset handles small expressions, assignments, loops, conditions and selected built-ins. It rejects imports, attribute access and many valid Python programs. Arithmetic treats decimal literals as exact fractions. Schedule identifiers are case-sensitive.
+
+Unsupported examples normally receive an ordinary model answer. A model label means the answer is unverified, even if it sounds certain. Ask a follow-up for an explanation or choose a model manually to bypass the checks. A verified example does not establish general correctness. See [measured results and limitations](reasoning.md).
 
 ## Privacy and limits
 
@@ -18,15 +31,15 @@ Personal material only. Keep company data, secrets and regulated information out
 
 The attachment picker rejects common secret markers, linked files and known cloud locations. This is a precaution with false positives and negatives. Choose a fully local file and check the contents first. Remove an attachment to stop sending that copy on future turns. Quoted material can persist in prior messages. Use the sidebar trash button and confirm to remove the conversation and its saved attachment from live history. This leaves the original file and existing backups alone.
 
-Every answer is generated locally. Check calculations, compare source lines and test suggestions independently. Recent complete exchanges are prioritized within 8,192 prompt tokens. Incomplete replies are excluded. Output is bounded at 1,536 tokens or 120 seconds. If a task is too large, ask for one section at a time.
+Every answer is generated locally. Check calculations, compare source lines and test suggestions independently. Recent complete exchanges are prioritized within 4,608 prompt tokens on GPT-OSS and 8,192 on Qwen. These budgets include all instructions, the question, history and any excerpts. Incomplete replies are excluded. Output is bounded at 1,536 tokens, including internal reasoning, or 120 seconds including startup. If a task is too large, ask for one section at a time.
 
 ## Troubleshooting
 
 | Symptom | What to try |
 |---|---|
-| First answer takes longer | Wait for “Loading model” to change to “Generating”. Cold startup reads several GB. Use Stop to cancel. |
+| First answer takes longer | “Reasoning locally” can last tens of seconds before text appears. Cold startup reads several GB. Use Stop to cancel. |
 | Memory warning | Close heavy applications, let memory pressure settle and retry. Do not bypass the guard. A smaller model is available if installed. |
-| Missing model | Confirm the requested pinned revision is cached in the default Hugging Face Hub directory. Follow setup below only when intentionally online. |
+| Missing model | For Qwen check the pinned Hugging Face cache. For GPT-OSS look for the dedicated Runtime/gguf directory. Follow setup below only when intentionally online. |
 | Worker exits | Check the dedicated runtime, Python 3.13 framework, `/usr/bin/sandbox-exec`, installed weights and free disk space. Rebuild the pilot if needed. No unrestricted fallback is provided. |
 | History is unreadable | Quit. Preserve a private copy of the Personal directory before recovery. Restore a known good same-account copy or move the damaged file aside for an empty start. |
 | Unexpected role or answer | Pick a specific specialist, narrow the question and open the source. Use New conversation if old context no longer applies. |
@@ -42,11 +55,16 @@ runtime="$HOME/Library/Application Support/AgentForge/Runtime"
 uv venv --python /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13 "$runtime"
 uv pip sync --python "$runtime/bin/python" requirements-mac.lock
 "$runtime/bin/python" -m agentforge download --model 9b
-# Optional second local model
+# Recommended for reasoning on a compatible Apple silicon Mac with enough headroom.
+# Downloads approximately 12.1 GB. Verify free disk space and review the model terms.
+"$runtime/bin/python" -BI pilot/setup_native.py oss-native
+# Optional second MLX model
 "$runtime/bin/python" -m agentforge download --model 7b
 bash pilot/build.sh
 open "$HOME/Applications/AgentForge.app"
 ```
+
+The GPT-OSS installer verifies pinned weights and llama.cpp, compiles the bridge with clang++ and refuses to replace an existing gguf directory. Use `--offline-source /path/to/artifacts` with the exact filenames and `include` tree from [the lock](../pilot/native.lock.json) for a fully offline install. To temporarily disable this engine, quit, move the gguf directory aside in Finder and reopen. Restoring it re-enables the engine. Keep a known-good copy when updating. If a bridge update changes its ABI, rebuild it alongside the old runtime and replace the directory only while the app is closed.
 
 The bundle uses a local ad hoc signature. It is built on the Mac and has no updater. Do not disable Gatekeeper or sandbox protections. A newly installed Mac should run the synthetic checks before using real material.
 

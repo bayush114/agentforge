@@ -2,9 +2,9 @@
 
 [![AgentForge CI](https://github.com/bayush114/agentforge/actions/workflows/ci.yml/badge.svg)](https://github.com/bayush114/agentforge/actions/workflows/ci.yml)
 
-**[Try the personal Mac pilot](docs/desktop-guide.md)** · [Architecture](docs/desktop-architecture.md) · [Validation](docs/desktop-validation.md)
+**[Try the personal Mac pilot](docs/desktop-guide.md)** · [Architecture](docs/desktop-architecture.md) · [Phase 2 results](docs/reasoning.md) · [Original validation](docs/desktop-validation.md)
 
-Open a native SwiftUI window for local conversation, engineering questions and text attachments without choosing a repository. The read-only pilot keeps its own history and uses a separate, restricted MLX worker. The existing terminal edition remains available for approved edits.
+Open a native SwiftUI window for local conversation, engineering questions and text attachments without choosing a repository. The read-only pilot keeps its own history and uses a restricted local worker. It can check small examples with SQLite, exact arithmetic, a bounded Python interpreter and a transaction precedence graph. The existing terminal edition remains available for approved edits.
 
 ## Terminal edition
 

@@ -1,6 +1,6 @@
 # Personal pilot architecture
 
-The terminal edition is unchanged. The desktop bundle contains the v1 model adapter and its import dependencies. It has no editing controller, repository connection or action tools. Its only supported backend is a pinned local MLX worker. The Mac app exchanges newline-delimited JSON with one subprocess using private pipes. No HTTP server, API keys or browser are involved.
+The terminal edition is unchanged. The desktop bundle contains the v1 model adapter and its import dependencies. It has no editing controller, repository connection or action tools. The worker supports pinned MLX snapshots and an optional local llama.cpp adapter. The Mac app exchanges newline-delimited JSON with one subprocess using private pipes. No HTTP server, API keys or browser are involved.
 
 ```mermaid
 flowchart LR
@@ -8,16 +8,22 @@ flowchart LR
   F[Selected local text] -->|bounded UTF-8 copy| W
   W <--> S[(Private chat file)]
   W -->|request pipe| R[Router and tokenizer]
-  R --> E[Bounded context]
+  R -->|explicit first turn| C[Bounded local check]
+  C -->|value and scope| W
+  R -->|other requests| E[Bounded context]
   E --> P[Provider contract]
   P --> M[MLX generation]
+  P --> L[In-process llama.cpp]
   M -->|visible text and status| W
+  L -->|visible text and status| W
   G[Session watchdog] -->|cancel, timeout, pressure, idle| R
   subgraph macOS restricted worker
     R
     E
     P
     M
+    C
+    L
   end
 ```
 
@@ -28,11 +34,25 @@ An isolated [Open WebUI](https://docs.openwebui.com/tutorials/maintenance/offlin
 ## Request path
 
 1. The UI selects one chat and sends the current message, optional style, current attachment and recent complete turns. A new chat has no previous turns. Deleting a conversation removes its local saved copy. No repository folder is read.
-2. Leading task requests take priority over terms later in the question. Auto routes to general, learning, debugging, design, review, coding, planning or document instructions. Only the question and presence of an attachment affect role selection. Presets change style and focus only. There is no background classifier or separate title generation.
-3. The default is 9B direct. A short, explicitly speed-oriented first question without documents in General or Learn can use the cached 7B, as can a short simple request if 9B is missing. Both routes are deterministic and manually overridable. Only approved snapshot names are eligible. A cache check is not a cryptographic integrity check. No model or network endpoint is supplied by generated text.
-4. Number document lines, retain boundaries and lexical hits with neighboring lines, deduplicate and restore source order. Limit a passage to 1,500 characters per line and 9,000 characters overall initially. Reduce excerpts if needed. Count the fully templated prompt with the selected tokenizer. Keep up to six recent complete exchanges in order, omit incomplete answers, show trimming and fail if the current request cannot fit 8,192 input tokens. Citations are model claims for human inspection.
-5. Stream a single direct response with a 1,536-token limit. The worker exposes role, model, status and visible text. The session marks partial answers, cancels at 120 seconds and never retries an uncertain or failed request silently. A change of model closes the old worker before launching the new one. Cancellation, pressure, idle timeout, manual release and quit end the subprocess. A missing or non-normal pressure value blocks launch. The UI checks it once a second while running.
+2. With both selectors on Auto, no style, no document and no history, the worker first checks for a single explicit example. A successful check returns a scoped result with evidence before weight discovery. No model writes or chooses inputs to this path. Unsupported syntax and requests for explanation normally fall through to inference. Leading task requests take priority over terms later in the question. Auto routes to general, learning, debugging, design, review, coding, planning or document instructions. Only the question and presence of an attachment affect role selection. Presets change style and focus only. There is no background classifier or separate title generation.
+3. A regular, installed GPT-OSS engine is preferred. On a first turn without attachments, custom style or a forced specialty, it uses a shorter direct prompt. The displayed role is Direct. Contextual requests keep the original specialist instructions. Without the optional engine the default is 9B. A short, explicitly speed-oriented first question without documents in General or Learn can use the cached 7B, as can a short simple request if 9B is missing. Both routes are deterministic and manually overridable. Only approved snapshot names are eligible. A cache check is not a cryptographic integrity check. No model or network endpoint is supplied by generated text.
+4. Number document lines, retain boundaries and lexical hits with neighboring lines, deduplicate and restore source order. Limit a passage to 1,500 characters per line and 9,000 characters overall initially. Reduce excerpts if needed. Count the fully templated prompt with the selected tokenizer. Keep up to six recent complete exchanges in order, omit incomplete answers, show trimming and fail if the current request cannot fit the lesser of 8,192 tokens and the provider's input capacity. Citations are model claims for human inspection.
+5. Stream a single direct response with a 1,536-token limit. The worker exposes role, model, status and visible text. The session marks partial answers, cancels at 120 seconds and never retries an uncertain or failed request silently. A change of model closes the old worker before launching the new one. Cancellation, pressure, idle timeout, manual release and quit end the subprocess. A missing or non-normal pressure value blocks launch. The UI checks it once a second while running. It also stops if system swap usage grows by more than 512 MiB during a request or becomes unreadable. Other apps can trip this limit.
 6. Chat history and selected attachment copies live in an owner-only personal directory. Saves use atomic file replacement. An unreadable history file disables saving. There is no v1 import, automatic knowledge store or shared memory. A single JSON archive suits a small pilot. Large histories, encrypted per-record storage and backup management remain outside this phase.
+
+## Verification boundary
+
+- The [checker](../pilot/checks.py) parses one short first-turn example. It cannot call the terminal agent, run arbitrary Python or evaluate a proposed answer. The returned evidence describes this specific input. For unsupported programs the ordinary local model can still be wrong.
+- SQL runs on a new empty in-memory SQLite connection. Read-only mode, memory-only temporary storage, an authorizer restricted to selects and an allowlist of functions, a progress interrupt and SQLite limits constrain the query. No access to the user's tables or application history is provided. At most 32 rows and a bounded JSON value can be returned.
+- Python uses a syntax tree and an explicit interpreter with a 250-node input limit, a 3,000-step budget and bounds on values and collections. Unsupported constructs are declined on encounter. No imports, arbitrary functions, attributes, files or subprocess calls. This models the value of the executed path in a small subset. It is not a full syntax checker or a proof about other inputs. Arithmetic uses rational values for decimal input, unlike floating-point Python.
+- A schedule is a list of ordered reads and writes over exact item names. The checker builds precedence edges between different transactions where at least one operation writes. A cycle disproves conflict serializability. A topological order witnesses it. No claim about deadlocks, isolation levels, aborts or general program concurrency.
+- Bounded checks rely on the same worker sandbox. A reply received from any model is inert text. Completion of generation certifies only that generation finished.
+
+## Native engine
+
+The [installer](../pilot/setup_native.py) verifies exact artifact sizes and SHA-256 digests before extracting the pinned distribution or compiling the [small C++ binding](../pilot/inference.cpp). It installs into a fresh directory in the private runtime. The dynamic library and fixed filenames are trusted like the Python environment. Chat cannot set a library path or URL. The local distribution includes a linked RPC library as a build dependency. No endpoint is configured or launched and the worker sandbox still denies network access.
+
+The adapter renders the pinned GGUF template in an immutable Jinja sandbox, memory-maps weights without locking them, uses a 128-token batch and clears the KV cache between requests. One model per worker. Normal interpreter exit frees sampler, batch, context, model and backend. Forced cancellation relies on process exit. The GPT-OSS adapter withholds output until a Harmony final channel and suppresses subsequent non-final channels. Hidden generation still counts toward the limit.
 
 ## Boundaries and extension
 

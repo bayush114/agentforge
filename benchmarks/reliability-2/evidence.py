@@ -6,11 +6,10 @@ import statistics
 import sys
 from pathlib import Path
 
-from score import grade, references
-
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 from desktop_grade import GOLD, MODE_KEYS
+from score import grade, references
 
 from agentforge.engine import decode
 

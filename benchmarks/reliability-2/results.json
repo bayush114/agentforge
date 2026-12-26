@@ -1,0 +1,2025 @@
+{
+ "columns": [
+  "case",
+  "exact_complete",
+  "format",
+  "finish",
+  "prompt_tokens",
+  "generated_tokens",
+  "first_s",
+  "wall_s"
+ ],
+ "runs": [
+  {
+   "split": "development",
+   "backend": "9b",
+   "prompt": "pilot",
+   "replay_checks": false,
+   "guard": null,
+   "n": 10,
+   "correct": 1,
+   "format": 10,
+   "load_s": 4.66,
+   "median_to_visible_s": 0.648,
+   "median_wall_s": 2.7335,
+   "p95_wall_s": 10.124,
+   "peak_process_gib": 2.699,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     281,
+     14,
+     1.593,
+     2.263
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     249,
+     29,
+     0.561,
+     1.98
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     284,
+     35,
+     0.609,
+     2.568
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     306,
+     22,
+     0.686,
+     1.9
+    ],
+    [
+     "D1",
+     false,
+     true,
+     "stop",
+     263,
+     49,
+     0.64,
+     3.127
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     269,
+     29,
+     0.656,
+     2.2
+    ],
+    [
+     "D3",
+     false,
+     true,
+     "stop",
+     256,
+     46,
+     0.593,
+     2.899
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     259,
+     125,
+     0.619,
+     7.342
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     292,
+     48,
+     0.832,
+     3.383
+    ],
+    [
+     "D6",
+     false,
+     true,
+     "stop",
+     4052,
+     17,
+     9.277,
+     10.124
+    ]
+   ]
+  },
+  {
+   "split": "development",
+   "backend": "9b",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": null,
+   "n": 10,
+   "correct": 1,
+   "format": 10,
+   "load_s": 4.66,
+   "median_to_visible_s": 0.448,
+   "median_wall_s": 2.0985,
+   "p95_wall_s": 9.641,
+   "peak_process_gib": 2.699,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     175,
+     14,
+     0.538,
+     1.299
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     146,
+     29,
+     0.427,
+     1.862
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     178,
+     27,
+     0.469,
+     1.9
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     207,
+     15,
+     0.549,
+     1.41
+    ],
+    [
+     "D1",
+     false,
+     true,
+     "stop",
+     157,
+     38,
+     0.425,
+     2.297
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     163,
+     15,
+     0.401,
+     1.13
+    ],
+    [
+     "D3",
+     false,
+     true,
+     "stop",
+     157,
+     46,
+     0.379,
+     3.001
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     160,
+     125,
+     0.405,
+     7.25
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     187,
+     48,
+     0.558,
+     3.186
+    ],
+    [
+     "D6",
+     false,
+     true,
+     "stop",
+     3947,
+     17,
+     8.755,
+     9.641
+    ]
+   ]
+  },
+  {
+   "split": "development",
+   "backend": "7b",
+   "prompt": "pilot",
+   "replay_checks": false,
+   "guard": null,
+   "n": 10,
+   "correct": 1,
+   "format": 10,
+   "load_s": 2.74,
+   "median_to_visible_s": 0.539,
+   "median_wall_s": 2.2425,
+   "p95_wall_s": 9.424,
+   "peak_process_gib": 4.162,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     276,
+     26,
+     0.976,
+     2.147
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     244,
+     31,
+     0.496,
+     1.838
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     279,
+     36,
+     0.574,
+     2.111
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     301,
+     23,
+     0.557,
+     1.522
+    ],
+    [
+     "D1",
+     false,
+     true,
+     "stop",
+     258,
+     42,
+     0.524,
+     2.338
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     264,
+     32,
+     0.53,
+     1.989
+    ],
+    [
+     "D3",
+     false,
+     true,
+     "stop",
+     245,
+     58,
+     0.503,
+     3.122
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     254,
+     46,
+     0.499,
+     2.576
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     287,
+     47,
+     0.548,
+     2.643
+    ],
+    [
+     "D6",
+     false,
+     true,
+     "stop",
+     3911,
+     25,
+     8.196,
+     9.424
+    ]
+   ]
+  },
+  {
+   "split": "development",
+   "backend": "7b",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": null,
+   "n": 10,
+   "correct": 0,
+   "format": 10,
+   "load_s": 2.74,
+   "median_to_visible_s": 0.3595,
+   "median_wall_s": 2.081,
+   "p95_wall_s": 9.172,
+   "peak_process_gib": 4.162,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     170,
+     26,
+     0.36,
+     1.459
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     141,
+     27,
+     0.332,
+     1.48
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     173,
+     30,
+     0.359,
+     1.684
+    ],
+    [
+     "T4",
+     false,
+     true,
+     "stop",
+     202,
+     23,
+     0.422,
+     1.45
+    ],
+    [
+     "D1",
+     false,
+     true,
+     "stop",
+     152,
+     42,
+     0.354,
+     2.161
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     158,
+     37,
+     0.34,
+     2.001
+    ],
+    [
+     "D3",
+     false,
+     true,
+     "stop",
+     146,
+     58,
+     0.374,
+     2.912
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     155,
+     46,
+     0.339,
+     2.375
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     182,
+     43,
+     0.374,
+     2.285
+    ],
+    [
+     "D6",
+     false,
+     true,
+     "stop",
+     3806,
+     25,
+     7.957,
+     9.172
+    ]
+   ]
+  },
+  {
+   "split": "development",
+   "backend": "oss-native",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": -6,
+    "peak_rss_gib": 9.762,
+    "swap_growth_mib": 0,
+    "seconds": 242.56
+   },
+   "n": 10,
+   "correct": 7,
+   "format": 10,
+   "load_s": 11.607,
+   "median_to_visible_s": 16.718,
+   "median_wall_s": 18.1135,
+   "p95_wall_s": 50.739,
+   "peak_process_gib": 9.888,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     true,
+     true,
+     "stop",
+     223,
+     129,
+     30.748,
+     31.801
+    ],
+    [
+     "T2",
+     true,
+     true,
+     "stop",
+     201,
+     138,
+     15.065,
+     15.971
+    ],
+    [
+     "T3",
+     true,
+     true,
+     "stop",
+     224,
+     124,
+     13.803,
+     15.187
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     241,
+     156,
+     15.985,
+     16.989
+    ],
+    [
+     "D1",
+     true,
+     true,
+     "stop",
+     210,
+     114,
+     17.714,
+     20.711
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     218,
+     99,
+     13.386,
+     14.927
+    ],
+    [
+     "D3",
+     true,
+     true,
+     "stop",
+     206,
+     168,
+     17.451,
+     19.238
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     215,
+     317,
+     26.435,
+     30.347
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     231,
+     130,
+     12.272,
+     13.695
+    ],
+    [
+     "D6",
+     true,
+     true,
+     "stop",
+     3221,
+     111,
+     49.912,
+     50.739
+    ]
+   ]
+  },
+  {
+   "guard": {
+    "reason": "pressure",
+    "exit": -9,
+    "peak_rss_gib": 9.949,
+    "swap_growth_mib": 0,
+    "seconds": 3.81
+   },
+   "n": 0,
+   "backend": "gem12"
+  },
+  {
+   "split": "development",
+   "backend": "gem-compact",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": 0,
+    "peak_rss_gib": 7.928,
+    "swap_growth_mib": 0,
+    "seconds": 77.78
+   },
+   "n": 10,
+   "correct": 3,
+   "format": 10,
+   "load_s": 1.165,
+   "median_to_visible_s": 0.888,
+   "median_wall_s": 6.2225,
+   "p95_wall_s": 22.147,
+   "peak_process_gib": 7.928,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     177,
+     31,
+     1.79,
+     6.369
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     148,
+     34,
+     0.887,
+     4.314
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     182,
+     43,
+     0.964,
+     5.258
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     207,
+     14,
+     0.836,
+     2.327
+    ],
+    [
+     "D1",
+     true,
+     true,
+     "stop",
+     167,
+     58,
+     0.889,
+     6.75
+    ],
+    [
+     "D2",
+     true,
+     true,
+     "stop",
+     170,
+     49,
+     0.832,
+     5.732
+    ],
+    [
+     "D3",
+     false,
+     true,
+     "stop",
+     159,
+     52,
+     0.932,
+     6.076
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     164,
+     55,
+     0.864,
+     6.611
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     198,
+     78,
+     0.88,
+     8.724
+    ],
+    [
+     "D6",
+     false,
+     true,
+     "stop",
+     3948,
+     28,
+     16.588,
+     22.147
+    ]
+   ]
+  },
+  {
+   "split": "development",
+   "backend": "qwen",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": 0,
+    "peak_rss_gib": 5.84,
+    "swap_growth_mib": 0,
+    "seconds": 41.68
+   },
+   "n": 10,
+   "correct": 2,
+   "format": 10,
+   "load_s": 1.994,
+   "median_to_visible_s": 0.6645,
+   "median_wall_s": 3.0235,
+   "p95_wall_s": 12.277,
+   "peak_process_gib": 5.84,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     175,
+     13,
+     1.09,
+     2.16
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     146,
+     29,
+     0.621,
+     2.736
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     178,
+     26,
+     0.643,
+     2.695
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     207,
+     14,
+     0.638,
+     1.637
+    ],
+    [
+     "D1",
+     true,
+     true,
+     "stop",
+     157,
+     37,
+     0.739,
+     3.31
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     163,
+     41,
+     0.698,
+     3.573
+    ],
+    [
+     "D3",
+     false,
+     true,
+     "stop",
+     157,
+     33,
+     0.636,
+     2.992
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     160,
+     46,
+     0.686,
+     3.903
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     187,
+     35,
+     0.604,
+     3.055
+    ],
+    [
+     "D6",
+     false,
+     true,
+     "stop",
+     3947,
+     16,
+     11.057,
+     12.277
+    ]
+   ]
+  },
+  {
+   "guard": {
+    "reason": "pressure",
+    "exit": -9,
+    "peak_rss_gib": 10.622,
+    "swap_growth_mib": 31.94,
+    "seconds": 6.64
+   },
+   "n": 0,
+   "backend": "oss-metal"
+  },
+  {
+   "split": "development",
+   "backend": "oss-native",
+   "prompt": "pilot",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": 0,
+    "peak_rss_gib": 10.054,
+    "swap_growth_mib": 0,
+    "seconds": 197.69
+   },
+   "n": 10,
+   "correct": 6,
+   "format": 10,
+   "load_s": 0.488,
+   "median_to_visible_s": 14.8345,
+   "median_wall_s": 15.918,
+   "p95_wall_s": 50.687,
+   "peak_process_gib": 10.076,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     330,
+     211,
+     21.524,
+     22.178
+    ],
+    [
+     "T2",
+     true,
+     true,
+     "stop",
+     305,
+     143,
+     14.482,
+     15.299
+    ],
+    [
+     "T3",
+     true,
+     true,
+     "stop",
+     331,
+     173,
+     15.237,
+     16.435
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     340,
+     159,
+     14.803,
+     15.406
+    ],
+    [
+     "D1",
+     true,
+     true,
+     "stop",
+     317,
+     127,
+     11.735,
+     13.727
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     325,
+     70,
+     8.261,
+     9.552
+    ],
+    [
+     "D3",
+     true,
+     true,
+     "stop",
+     305,
+     175,
+     14.866,
+     16.43
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     314,
+     287,
+     19.182,
+     23.063
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     337,
+     121,
+     11.592,
+     13.05
+    ],
+    [
+     "D6",
+     true,
+     true,
+     "stop",
+     3327,
+     148,
+     49.744,
+     50.687
+    ]
+   ]
+  },
+  {
+   "split": "development",
+   "backend": "mix",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": 0,
+    "peak_rss_gib": 10.01,
+    "swap_growth_mib": 0,
+    "seconds": 105.82
+   },
+   "n": 10,
+   "correct": 4,
+   "format": 10,
+   "load_s": 1.105,
+   "median_to_visible_s": 2.6295,
+   "median_wall_s": 5.655,
+   "p95_wall_s": 45.628,
+   "peak_process_gib": 10.043,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "T1",
+     false,
+     true,
+     "stop",
+     175,
+     13,
+     13.051,
+     14.518
+    ],
+    [
+     "T2",
+     false,
+     true,
+     "stop",
+     146,
+     27,
+     2.718,
+     4.859
+    ],
+    [
+     "T3",
+     false,
+     true,
+     "stop",
+     178,
+     34,
+     2.462,
+     4.943
+    ],
+    [
+     "T4",
+     true,
+     true,
+     "stop",
+     207,
+     14,
+     3.068,
+     4.341
+    ],
+    [
+     "D1",
+     true,
+     true,
+     "stop",
+     157,
+     48,
+     2.862,
+     6.355
+    ],
+    [
+     "D2",
+     false,
+     true,
+     "stop",
+     163,
+     42,
+     2.138,
+     5.36
+    ],
+    [
+     "D3",
+     true,
+     true,
+     "stop",
+     157,
+     43,
+     2.364,
+     5.524
+    ],
+    [
+     "D4",
+     false,
+     true,
+     "stop",
+     160,
+     46,
+     2.434,
+     5.786
+    ],
+    [
+     "D5",
+     false,
+     true,
+     "stop",
+     187,
+     47,
+     2.541,
+     5.949
+    ],
+    [
+     "D6",
+     true,
+     true,
+     "stop",
+     3947,
+     22,
+     43.631,
+     45.628
+    ]
+   ]
+  },
+  {
+   "split": "fresh",
+   "backend": "9b",
+   "prompt": "pilot",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": 0,
+    "peak_rss_gib": 3.819,
+    "swap_growth_mib": 0,
+    "seconds": 930.46
+   },
+   "n": 20,
+   "correct": 2,
+   "format": 15,
+   "load_s": 3.952,
+   "median_to_visible_s": 0.5625,
+   "median_wall_s": 35.6935,
+   "p95_wall_s": 82.398,
+   "peak_process_gib": 3.878,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "S1",
+     false,
+     false,
+     "stop",
+     296,
+     386,
+     1.147,
+     22.109
+    ],
+    [
+     "S2",
+     false,
+     false,
+     "length",
+     285,
+     1536,
+     0.643,
+     82.398
+    ],
+    [
+     "P1",
+     false,
+     true,
+     "length",
+     253,
+     1536,
+     0.554,
+     81.469
+    ],
+    [
+     "P2",
+     false,
+     false,
+     "stop",
+     259,
+     688,
+     0.672,
+     36.941
+    ],
+    [
+     "A1",
+     false,
+     true,
+     "stop",
+     226,
+     1280,
+     0.52,
+     67.412
+    ],
+    [
+     "A2",
+     false,
+     true,
+     "stop",
+     210,
+     634,
+     0.53,
+     34.446
+    ],
+    [
+     "C1",
+     true,
+     false,
+     "stop",
+     236,
+     358,
+     0.536,
+     19.015
+    ],
+    [
+     "C2",
+     false,
+     true,
+     "length",
+     239,
+     1536,
+     0.571,
+     83.336
+    ],
+    [
+     "N1",
+     true,
+     true,
+     "stop",
+     253,
+     494,
+     0.582,
+     26.396
+    ],
+    [
+     "N2",
+     false,
+     true,
+     "length",
+     245,
+     1536,
+     0.533,
+     80.326
+    ],
+    [
+     "N3",
+     false,
+     true,
+     "length",
+     267,
+     1536,
+     0.585,
+     79.074
+    ],
+    [
+     "N4",
+     false,
+     true,
+     "length",
+     241,
+     1536,
+     0.546,
+     78.718
+    ],
+    [
+     "N5",
+     false,
+     true,
+     "stop",
+     251,
+     491,
+     0.528,
+     24.743
+    ],
+    [
+     "N6",
+     false,
+     true,
+     "stop",
+     240,
+     531,
+     0.508,
+     29.491
+    ],
+    [
+     "N7",
+     false,
+     true,
+     "stop",
+     261,
+     161,
+     0.584,
+     8.849
+    ],
+    [
+     "N8",
+     false,
+     true,
+     "stop",
+     267,
+     256,
+     0.592,
+     13.93
+    ],
+    [
+     "N9",
+     false,
+     false,
+     "stop",
+     247,
+     460,
+     0.54,
+     24.563
+    ],
+    [
+     "N10",
+     false,
+     true,
+     "length",
+     239,
+     1536,
+     0.519,
+     81.836
+    ],
+    [
+     "N11",
+     false,
+     true,
+     "stop",
+     265,
+     709,
+     0.651,
+     37.873
+    ],
+    [
+     "N12",
+     false,
+     true,
+     "stop",
+     247,
+     231,
+     0.583,
+     12.856
+    ]
+   ]
+  },
+  {
+   "split": "fresh",
+   "backend": "9b",
+   "prompt": "pilot",
+   "replay_checks": true,
+   "guard": null,
+   "n": 20,
+   "correct": 8,
+   "format": 19,
+   "load_s": 3.952,
+   "median_to_visible_s": 0.5305,
+   "median_wall_s": 19.2465,
+   "p95_wall_s": 81.469,
+   "peak_process_gib": 3.878,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "S1",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00154,
+     0.00154
+    ],
+    [
+     "S2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00085,
+     0.00085
+    ],
+    [
+     "P1",
+     false,
+     true,
+     "length",
+     253,
+     1536,
+     0.554,
+     81.469
+    ],
+    [
+     "P2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00036,
+     0.00036
+    ],
+    [
+     "A1",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00016,
+     0.00016
+    ],
+    [
+     "A2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00016,
+     0.00016
+    ],
+    [
+     "C1",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00013,
+     0.00013
+    ],
+    [
+     "C2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00012,
+     0.00012
+    ],
+    [
+     "N1",
+     true,
+     true,
+     "stop",
+     253,
+     494,
+     0.582,
+     26.396
+    ],
+    [
+     "N2",
+     false,
+     true,
+     "length",
+     245,
+     1536,
+     0.533,
+     80.326
+    ],
+    [
+     "N3",
+     false,
+     true,
+     "length",
+     267,
+     1536,
+     0.585,
+     79.074
+    ],
+    [
+     "N4",
+     false,
+     true,
+     "length",
+     241,
+     1536,
+     0.546,
+     78.718
+    ],
+    [
+     "N5",
+     false,
+     true,
+     "stop",
+     251,
+     491,
+     0.528,
+     24.743
+    ],
+    [
+     "N6",
+     false,
+     true,
+     "stop",
+     240,
+     531,
+     0.508,
+     29.491
+    ],
+    [
+     "N7",
+     false,
+     true,
+     "stop",
+     261,
+     161,
+     0.584,
+     8.849
+    ],
+    [
+     "N8",
+     false,
+     true,
+     "stop",
+     267,
+     256,
+     0.592,
+     13.93
+    ],
+    [
+     "N9",
+     false,
+     false,
+     "stop",
+     247,
+     460,
+     0.54,
+     24.563
+    ],
+    [
+     "N10",
+     false,
+     true,
+     "length",
+     239,
+     1536,
+     0.519,
+     81.836
+    ],
+    [
+     "N11",
+     false,
+     true,
+     "stop",
+     265,
+     709,
+     0.651,
+     37.873
+    ],
+    [
+     "N12",
+     false,
+     true,
+     "stop",
+     247,
+     231,
+     0.583,
+     12.856
+    ]
+   ]
+  },
+  {
+   "split": "fresh",
+   "backend": "oss-native",
+   "prompt": "plain",
+   "replay_checks": false,
+   "guard": {
+    "reason": "finished",
+    "exit": 0,
+    "peak_rss_gib": 10.024,
+    "swap_growth_mib": 0,
+    "seconds": 420.48
+   },
+   "n": 20,
+   "correct": 9,
+   "format": 19,
+   "load_s": 1.547,
+   "median_to_visible_s": 15.8055,
+   "median_wall_s": 17.4685,
+   "p95_wall_s": 28.011,
+   "peak_process_gib": 10.075,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "S1",
+     false,
+     true,
+     "stop",
+     241,
+     171,
+     24.179,
+     28.011
+    ],
+    [
+     "S2",
+     true,
+     true,
+     "stop",
+     234,
+     363,
+     24.973,
+     27.334
+    ],
+    [
+     "P1",
+     true,
+     true,
+     "stop",
+     196,
+     243,
+     19.049,
+     19.678
+    ],
+    [
+     "P2",
+     true,
+     true,
+     "stop",
+     204,
+     194,
+     15.835,
+     16.693
+    ],
+    [
+     "A1",
+     false,
+     true,
+     "stop",
+     170,
+     329,
+     15.776,
+     23.846
+    ],
+    [
+     "A2",
+     false,
+     true,
+     "stop",
+     163,
+     88,
+     8.635,
+     9.326
+    ],
+    [
+     "C1",
+     false,
+     false,
+     "stop",
+     184,
+     1331,
+     83.66,
+     84.182
+    ],
+    [
+     "C2",
+     true,
+     true,
+     "stop",
+     187,
+     323,
+     23.515,
+     26.374
+    ],
+    [
+     "N1",
+     true,
+     true,
+     "stop",
+     195,
+     96,
+     10.528,
+     11.321
+    ],
+    [
+     "N2",
+     true,
+     true,
+     "stop",
+     199,
+     326,
+     25.106,
+     25.949
+    ],
+    [
+     "N3",
+     false,
+     true,
+     "stop",
+     208,
+     335,
+     23.776,
+     25.389
+    ],
+    [
+     "N4",
+     false,
+     true,
+     "stop",
+     198,
+     240,
+     17.675,
+     19.11
+    ],
+    [
+     "N5",
+     false,
+     true,
+     "stop",
+     194,
+     148,
+     11.491,
+     12.717
+    ],
+    [
+     "N6",
+     false,
+     true,
+     "stop",
+     191,
+     194,
+     16.69,
+     18.244
+    ],
+    [
+     "N7",
+     true,
+     true,
+     "stop",
+     206,
+     116,
+     10.512,
+     11.109
+    ],
+    [
+     "N8",
+     false,
+     true,
+     "stop",
+     215,
+     83,
+     7.614,
+     8.597
+    ],
+    [
+     "N9",
+     false,
+     true,
+     "stop",
+     197,
+     173,
+     12.16,
+     13.576
+    ],
+    [
+     "N10",
+     true,
+     true,
+     "stop",
+     182,
+     178,
+     13.745,
+     14.425
+    ],
+    [
+     "N11",
+     false,
+     true,
+     "stop",
+     214,
+     129,
+     10.834,
+     12.303
+    ],
+    [
+     "N12",
+     true,
+     true,
+     "stop",
+     199,
+     79,
+     7.764,
+     8.374
+    ]
+   ]
+  },
+  {
+   "split": "fresh",
+   "backend": "oss-native",
+   "prompt": "plain",
+   "replay_checks": true,
+   "guard": null,
+   "n": 20,
+   "correct": 13,
+   "format": 20,
+   "load_s": 1.547,
+   "median_to_visible_s": 10.52,
+   "median_wall_s": 11.215,
+   "p95_wall_s": 25.389,
+   "peak_process_gib": 10.075,
+   "max_swap_growth_mib": 0,
+   "normal_after_all": true,
+   "cases": [
+    [
+     "S1",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00039,
+     0.00039
+    ],
+    [
+     "S2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00025,
+     0.00025
+    ],
+    [
+     "P1",
+     true,
+     true,
+     "stop",
+     196,
+     243,
+     19.049,
+     19.678
+    ],
+    [
+     "P2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.0003,
+     0.0003
+    ],
+    [
+     "A1",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00015,
+     0.00015
+    ],
+    [
+     "A2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00016,
+     0.00016
+    ],
+    [
+     "C1",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00014,
+     0.00014
+    ],
+    [
+     "C2",
+     true,
+     true,
+     "local",
+     null,
+     0,
+     0.00012,
+     0.00012
+    ],
+    [
+     "N1",
+     true,
+     true,
+     "stop",
+     195,
+     96,
+     10.528,
+     11.321
+    ],
+    [
+     "N2",
+     true,
+     true,
+     "stop",
+     199,
+     326,
+     25.106,
+     25.949
+    ],
+    [
+     "N3",
+     false,
+     true,
+     "stop",
+     208,
+     335,
+     23.776,
+     25.389
+    ],
+    [
+     "N4",
+     false,
+     true,
+     "stop",
+     198,
+     240,
+     17.675,
+     19.11
+    ],
+    [
+     "N5",
+     false,
+     true,
+     "stop",
+     194,
+     148,
+     11.491,
+     12.717
+    ],
+    [
+     "N6",
+     false,
+     true,
+     "stop",
+     191,
+     194,
+     16.69,
+     18.244
+    ],
+    [
+     "N7",
+     true,
+     true,
+     "stop",
+     206,
+     116,
+     10.512,
+     11.109
+    ],
+    [
+     "N8",
+     false,
+     true,
+     "stop",
+     215,
+     83,
+     7.614,
+     8.597
+    ],
+    [
+     "N9",
+     false,
+     true,
+     "stop",
+     197,
+     173,
+     12.16,
+     13.576
+    ],
+    [
+     "N10",
+     true,
+     true,
+     "stop",
+     182,
+     178,
+     13.745,
+     14.425
+    ],
+    [
+     "N11",
+     false,
+     true,
+     "stop",
+     214,
+     129,
+     10.834,
+     12.303
+    ],
+    [
+     "N12",
+     true,
+     true,
+     "stop",
+     199,
+     79,
+     7.764,
+     8.374
+    ]
+   ]
+  }
+ ]
+}
