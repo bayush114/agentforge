@@ -1,0 +1,57 @@
+{
+  "gem12.gguf": {
+    "bytes": 7121861440,
+    "sha256": "0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
+    "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/gemma-4-12b-it-Q4_K_M.gguf"
+  },
+  "include/ggml-alloc.h": {
+    "bytes": 4278,
+    "sha256": "d759012aa9a7ec0bc9b23a690d17bb42d56d839b2131d7ac3e65d45f764eac84",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/ggml/include/ggml-alloc.h"
+  },
+  "include/ggml-backend.h": {
+    "bytes": 30813,
+    "sha256": "9c6ae50c00c698b4433166dc2e938863c84245a57ab2db4c99601466d8b80482",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/ggml/include/ggml-backend.h"
+  },
+  "include/ggml-cpu.h": {
+    "bytes": 7753,
+    "sha256": "316279e004cdeb8e6ef78599acb602bf79a8abdf897fed9fd1914808c1518c6e",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/ggml/include/ggml-cpu.h"
+  },
+  "include/ggml-opt.h": {
+    "bytes": 14040,
+    "sha256": "3586de1bc8a934b5c72339e2b6937b0641e8f149b512231e666f67de0736eea2",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/ggml/include/ggml-opt.h"
+  },
+  "include/ggml.h": {
+    "bytes": 115873,
+    "sha256": "08e576b8622d7b44f1c790ff0b64caa986c557e977c350a9e9df999ecd1ac159",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/ggml/include/ggml.h"
+  },
+  "include/gguf.h": {
+    "bytes": 11428,
+    "sha256": "108cb431b4e2c04e1ff1f1f21a8588a019da7d1f24ceca610d0d1ff0e24769fa",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/ggml/include/gguf.h"
+  },
+  "include/llama.h": {
+    "bytes": 92827,
+    "sha256": "159cbe46419de02dfaafe02d65c22664a25dddfd3653148e7b9886b5ee70e457",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/include/llama.h"
+  },
+  "llama.tar.gz": {
+    "bytes": 17924307,
+    "sha256": "41af26b56ca9db03d9576e5f77adb13d20e6ab70be7d6634591b8f088d05fdb6",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-macos-arm64.tar.gz"
+  },
+  "oss-native.gguf": {
+    "bytes": 12109566624,
+    "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901",
+    "url": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf"
+  },
+  "qwen.gguf": {
+    "bytes": 5680522464,
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+    "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf"
+  }
+}
