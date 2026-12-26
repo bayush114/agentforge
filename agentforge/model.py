@@ -5,6 +5,10 @@ import os
 
 DEFAULT = "9b"
 MODELS = {
+    "9b-q8": [
+        "mlx-community/Qwen3.5-9B-8bit",
+        "16daa4818c54ce5f5436f929d52542eb65bbed9d",
+    ],
     "7b": [
         "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit",
         "019cc73c45c770444708a6dd8690c66243cc5c80",
@@ -67,12 +71,31 @@ Repair every affected editable file. Use at most one replacement per file, prese
 Prefer short exact expressions. Keep existing APIs and imports. Never change tests or read-only files.
 Escape quotes and newlines correctly. No markdown, commands or commentary.
 Use original file text even on retry. Address feedback and avoid repeating failed patches."""
+        content = json.dumps(request, ensure_ascii=False)
+        if request.get("observed_symbols"):
+            system += " Use the observed function locations to trace failed assertions back to the responsible code. Keep other behavior intact."
         if instruction:
             system = instruction
+            if request.get("excerpts"):
+                notes = {
+                    k: v
+                    for k, v in request.items()
+                    if k not in ("question", "excerpts")
+                }
+                parts = [json.dumps(notes, ensure_ascii=False)]
+                parts.extend(
+                    f"File {n}\n{code}" for n, code in request["excerpts"].items()
+                )
+                parts.append(
+                    "Question: "
+                    + request["question"]
+                    + "\nAnswer concisely with [file:line] references."
+                )
+                content = "\n\n".join(parts)
         prompt = self.tokenizer.apply_chat_template(
             [
                 {"role": "system", "content": system},
-                {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
+                {"role": "user", "content": content},
             ],
             add_generation_prompt=True,
             tokenize=True,
@@ -85,7 +108,7 @@ Use original file text even on retry. Address feedback and avoid repeating faile
             self.model,
             self.tokenizer,
             prompt=prompt,
-            max_tokens=1024 if instruction else 768,
+            max_tokens=512 if instruction and request.get("excerpts") else 768,
             sampler=make_sampler(temp=0.0),
             verbose=False,
         )

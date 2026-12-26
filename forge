@@ -2,7 +2,7 @@
 set -eu
 base=$(dirname "$(realpath "$0")")
 case "${1:-}" in
-  run|chat|ask|learn|plan|review|explain|undo|demo|download|-h|--help) ;;
+  run|chat|ask|debug|design|learn|plan|review|explain|undo|demo|download|-h|--help) ;;
   *) set -- chat "$@" ;;
 esac
 exec "$base/.venv/bin/python" -I -c 'import sys,runpy; sys.path.insert(0,sys.argv.pop(1));runpy.run_module("agentforge",run_name="__main__")' "$base" "$@"

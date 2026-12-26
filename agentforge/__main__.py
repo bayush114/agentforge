@@ -26,6 +26,11 @@ def main():
             cmd.add_argument("--task", required=True)
             cmd.add_argument("--edit", action="append")
             cmd.add_argument("--test", action="append")
+            cmd.add_argument(
+                "--regression",
+                action="append",
+                help="extra test file checked after the primary suite",
+            )
             cmd.add_argument("--context", action="append")
             cmd.add_argument("--suite", choices=["unittest", "pytest", "node"])
             cmd.add_argument("--attempts", type=int, choices=[1, 2, 3], default=2)
@@ -55,6 +60,7 @@ def main():
             args.context,
             args.suite,
             args.attempts,
+            args.regression,
         )
     return 0 if status in {"applied", "review"} else 1
 

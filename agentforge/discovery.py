@@ -5,6 +5,7 @@ import posixpath
 import re
 from pathlib import Path
 
+from .retrieval import crosslinks, search, symbol_map
 from .workspace import PRIVATE, SAFE, diff, git, is_test
 
 EXCLUDE = {"node_modules", "vendor", "dist", "build", "coverage", "venv", "generated"}
@@ -45,7 +46,9 @@ STOP = {
     "should",
     "please",
 }
-DOC = re.compile(r"(?:[\w-]+/)*[\w-]+\.md", re.ASCII)
+DOC = re.compile(
+    r"(?:[\w-]+/)*[\w-]+(?:\.[\w-]+)*\.(?:md|java|sql|tsx|jsx|js|mts)", re.ASCII
+)
 
 
 def words(text):
@@ -86,7 +89,7 @@ def imports(name, code):
                     for prefix in ("", "src/"):
                         yield prefix + file + ".py"
                         yield prefix + file + "/__init__.py"
-    if name.endswith(".ts"):
+    if name.endswith((".ts", ".tsx", ".js", ".jsx", ".mts")):
         for ref in re.findall(
             r"""(?:from\s*|import\s*(?:\(\s*)?)['"](\.[^'"]+)['"]""", code
         ):
@@ -97,17 +100,27 @@ def imports(name, code):
             )
             yield stem + ".ts"
             yield stem + "/index.ts"
+            yield stem + ".tsx"
+            yield stem + ".js"
 
 
 class Catalog:
-    def __init__(self, root):
+    def __init__(self, root, query=""):
         self.root = root.resolve()
         if git(self.root, "rev-parse", "--show-prefix").strip():
             raise ValueError("Select a repository root")
         self.files = {}
         self.truncated = False
         remaining = 12_000_000
-        for row in git(self.root, "ls-files", "--stage", "-z").split(b"\0"):
+        paths = git(self.root, "ls-files", "--stage", "-z").split(b"\0")
+        if query:
+            keys = words(query)
+            paths.sort(
+                key=lambda row: (
+                    -len(keys & words(row.split(b"\t")[-1].decode(errors="ignore")))
+                )
+            )
+        for row in paths:
             if not row.startswith((b"100644 ", b"100755 ")):
                 continue
             name = row.split(b"\t", 1)[1].decode(errors="replace")
@@ -143,6 +156,25 @@ class Catalog:
             for n, c in self.files.items()
         }
 
+        self.symbols = symbol_map(self.files)
+        self.references = crosslinks(self.files, self.symbols)
+
+    def definitions(self, query):
+        for name, places in sorted(self.symbols.items()):
+            if query.casefold() in name.casefold():
+                for path, line in places:
+                    yield f"{path}:{line}  {name}"
+
+    def dependencies(self, query):
+        graph = {n: self.links[n] | self.references[n] for n in self.files}
+        for n in self.files:
+            if query.lower() in n.lower():
+                forward = ", ".join(sorted(graph[n])) or "none"
+                reverse = (
+                    ", ".join(sorted(k for k, v in graph.items() if n in v)) or "none"
+                )
+                yield f"{n}  uses {forward}  referenced by {reverse}"
+
     def find(self, query):
         if not query.strip():
             raise ValueError("Provide literal search text")
@@ -175,9 +207,11 @@ class Catalog:
             for n in rank
             if n.endswith(suffix) and is_test(n) and Path(n).name != "conftest.py"
         ]
-        focus = [n for n in source if n in task or words(n) & words(task)][:4] or [
-            first
-        ]
+        focus = [
+            n
+            for n in source
+            if n in task or (len(self.files[n]) < 18000 and words(n) & words(task))
+        ][:4] or [first]
         links = set(focus).union(*(self.links[n] for n in focus))
         tests = [
             n
@@ -192,7 +226,13 @@ class Catalog:
         sources = list(
             dict.fromkeys(
                 focus
-                + [n for n in source if n in relevant and not n.endswith("__init__.py")]
+                + [
+                    n
+                    for n in source
+                    if n in relevant
+                    and len(self.files[n]) < 18000
+                    and not n.endswith("__init__.py")
+                ]
             )
         )[:5]
         context = set()
@@ -271,35 +311,25 @@ class Catalog:
         return result
 
     def context(self, task, mode):
-        if mode == "review":
-            changed = self.review()
-            if changed:
-                return {
-                    k: v[:3500] for k, v in list(changed.items())[:4]
-                }, "working changes against HEAD"
-        ranked = self.rank(task)
-        selected = {}
-        budget = 14500
-        for n in dict.fromkeys(
-            ranked[:2] + [x for k in ranked[:2] for x in sorted(self.links[k])] + ranked
-        ):
-            lines = self.files[n].splitlines()
-            keys = words(task)
-            start = max(
-                0,
-                max(
-                    range(len(lines)),
-                    key=lambda i: len(keys & words(lines[i])),
-                    default=0,
-                )
-                - 6,
-            )
-            snippet = "\n".join(
-                f"{i + 1}: {line}" for i, line in enumerate(lines) if i >= start
-            )[: min(3400, budget)]
-            if snippet:
-                selected[n] = snippet
-                budget -= len(snippet)
-            if budget < 300 or len(selected) == 8:
-                break
-        return selected, "selected working-tree excerpts"
+        changes = self.review() if mode == "review" else {}
+        scope = (
+            "working changes against HEAD"
+            if changes
+            else "selected working-tree excerpts"
+        )
+        patches = {k: v[:1800] for k, v in list(changes.items())[:3]}
+        links = {n: self.links[n] | self.references[n] for n in self.files}
+        for n, targets in list(links.items()):
+            for other in self.links[n]:
+                links[other].add(n)
+        result = search(
+            self.files,
+            task,
+            links,
+            self.symbols,
+            patches,
+            11500 - sum(map(len, patches.values())),
+        )
+        for n, patch in patches.items():
+            result[n] = result.get(n, "") + "\nWorking diff:\n" + patch
+        return result, scope
