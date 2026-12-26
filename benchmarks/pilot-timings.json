@@ -1,0 +1,256 @@
+{
+  "cold": [
+    {
+      "first_visible_s": 6.98751,
+      "completed_s": 7.06467,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 7.17376,
+      "completed_s": 7.25149,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.9145,
+      "completed_s": 7.00064,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.83648,
+      "completed_s": 6.91395,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.60156,
+      "completed_s": 6.67821,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.76511,
+      "completed_s": 6.84324,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.62947,
+      "completed_s": 6.72765,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.90903,
+      "completed_s": 6.99402,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.55562,
+      "completed_s": 6.63604,
+      "role": "General",
+      "bytes": 1
+    },
+    {
+      "first_visible_s": 6.46668,
+      "completed_s": 6.58482,
+      "role": "General",
+      "bytes": 2
+    }
+  ],
+  "warm": [
+    {
+      "first_visible_s": 0.31481,
+      "completed_s": 1.83889,
+      "role": "General",
+      "bytes": 163
+    },
+    {
+      "first_visible_s": 0.41034,
+      "completed_s": 1.70246,
+      "role": "Learn",
+      "bytes": 140
+    },
+    {
+      "first_visible_s": 0.38789,
+      "completed_s": 1.98424,
+      "role": "Learn",
+      "bytes": 149
+    },
+    {
+      "first_visible_s": 0.3989,
+      "completed_s": 1.94894,
+      "role": "Learn",
+      "bytes": 170
+    },
+    {
+      "first_visible_s": 0.40715,
+      "completed_s": 1.86401,
+      "role": "Learn",
+      "bytes": 139
+    },
+    {
+      "first_visible_s": 0.37021,
+      "completed_s": 1.62338,
+      "role": "General",
+      "bytes": 140
+    },
+    {
+      "first_visible_s": 0.41157,
+      "completed_s": 2.10229,
+      "role": "Learn",
+      "bytes": 151
+    },
+    {
+      "first_visible_s": 0.38841,
+      "completed_s": 1.34479,
+      "role": "Learn",
+      "bytes": 87
+    },
+    {
+      "first_visible_s": 0.38219,
+      "completed_s": 1.87083,
+      "role": "Learn",
+      "bytes": 132
+    },
+    {
+      "first_visible_s": 0.4002,
+      "completed_s": 2.17197,
+      "role": "Learn",
+      "bytes": 218
+    },
+    {
+      "first_visible_s": 0.36918,
+      "completed_s": 2.00047,
+      "role": "General",
+      "bytes": 184
+    },
+    {
+      "first_visible_s": 0.39089,
+      "completed_s": 1.98816,
+      "role": "Learn",
+      "bytes": 186
+    },
+    {
+      "first_visible_s": 0.39891,
+      "completed_s": 1.97433,
+      "role": "Learn",
+      "bytes": 163
+    },
+    {
+      "first_visible_s": 0.39442,
+      "completed_s": 2.43766,
+      "role": "Learn",
+      "bytes": 216
+    },
+    {
+      "first_visible_s": 0.39044,
+      "completed_s": 2.19066,
+      "role": "Learn",
+      "bytes": 200
+    },
+    {
+      "first_visible_s": 0.40426,
+      "completed_s": 1.75659,
+      "role": "Learn",
+      "bytes": 143
+    },
+    {
+      "first_visible_s": 0.36899,
+      "completed_s": 1.78463,
+      "role": "General",
+      "bytes": 148
+    },
+    {
+      "first_visible_s": 0.39084,
+      "completed_s": 2.74704,
+      "role": "Learn",
+      "bytes": 208
+    },
+    {
+      "first_visible_s": 0.39723,
+      "completed_s": 1.44807,
+      "role": "Learn",
+      "bytes": 108
+    },
+    {
+      "first_visible_s": 0.39088,
+      "completed_s": 2.24351,
+      "role": "Learn",
+      "bytes": 231
+    }
+  ],
+  "cancel_s": [
+    0.06546,
+    0.06533,
+    0.06416,
+    0.0646,
+    0.06533,
+    0.06544,
+    0.08149,
+    0.12797,
+    0.12824,
+    0.06447
+  ],
+  "idle_s": [
+    300.31784
+  ],
+  "document": [
+    {
+      "first_visible_s": 7.60383,
+      "completed_s": 12.72468,
+      "role": "Document",
+      "bytes": 409
+    }
+  ],
+  "followup": [
+    {
+      "first_visible_s": 0.72525,
+      "completed_s": 5.71925,
+      "role": "Document",
+      "bytes": 390
+    }
+  ],
+  "override": [
+    {
+      "first_visible_s": 4.82023,
+      "completed_s": 5.30008,
+      "role": "Code",
+      "bytes": 23
+    }
+  ],
+  "auto": [
+    {
+      "first_visible_s": 8.94203,
+      "completed_s": 10.91052,
+      "role": "Learn",
+      "bytes": 167
+    }
+  ],
+  "window_cycle_s": [
+    1.133,
+    1.442,
+    1.345,
+    1.322,
+    1.413,
+    1.36,
+    1.552,
+    1.66,
+    1.584,
+    1.834
+  ],
+  "memory_samples": {
+    "elapsed_s": 1805,
+    "observations": 357,
+    "non_normal": 0,
+    "swap_delta_mib": -32.0,
+    "swap_peak_growth_mib": 0.0,
+    "browser_and_ide": 357,
+    "with_app": 357,
+    "peak_app_rss_mib": 206.41,
+    "peak_python_aggregate_rss_mib": 5396.89
+  }
+}

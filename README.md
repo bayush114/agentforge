@@ -2,6 +2,12 @@
 
 [![AgentForge CI](https://github.com/bayush114/agentforge/actions/workflows/ci.yml/badge.svg)](https://github.com/bayush114/agentforge/actions/workflows/ci.yml)
 
+**[Try the personal Mac pilot](docs/desktop-guide.md)** · [Architecture](docs/desktop-architecture.md) · [Validation](docs/desktop-validation.md)
+
+Open a native SwiftUI window for local conversation, engineering questions and text attachments without choosing a repository. The read-only pilot keeps its own history and uses a separate, restricted MLX worker. The existing terminal edition remains available for approved edits.
+
+## Terminal edition
+
 A terminal coding assistant that runs on your Apple silicon Mac. Ask about a repository, plan a change, review a diff or approve a repair across Python or TypeScript files. After setup, the model and test tools run locally. No API key, remote inference or background server is required.
 
 **Start with a question.** In a personal Git repository, launch `forge` and type a request.

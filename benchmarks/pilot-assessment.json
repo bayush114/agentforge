@@ -1,0 +1,230 @@
+[
+  {
+    "case": "Lease",
+    "model": "9b",
+    "role": "Review",
+    "wall": 15.068,
+    "tokens": 124,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Cursor",
+    "model": "9b",
+    "role": "Debug",
+    "wall": 5.874,
+    "tokens": 103,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Checkouts",
+    "model": "9b",
+    "role": "Code",
+    "wall": 10.376,
+    "tokens": 187,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Backfill",
+    "model": "9b",
+    "role": "Plan",
+    "wall": 6.895,
+    "tokens": 124,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Runbook",
+    "model": "9b",
+    "role": "Learn",
+    "wall": 3.877,
+    "tokens": 63,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Missing",
+    "model": "9b",
+    "role": "Document",
+    "wall": 3.763,
+    "tokens": 62,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": true
+  },
+  {
+    "case": "Lease",
+    "model": "7b",
+    "role": "Review",
+    "wall": 11.177,
+    "tokens": 143,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Cursor",
+    "model": "7b",
+    "role": "Debug",
+    "wall": 3.712,
+    "tokens": 70,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Checkouts",
+    "model": "7b",
+    "role": "Code",
+    "wall": 13.048,
+    "tokens": 261,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Backfill",
+    "model": "7b",
+    "role": "Plan",
+    "wall": 9.365,
+    "tokens": 195,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Runbook",
+    "model": "7b",
+    "role": "Learn",
+    "wall": 3.061,
+    "tokens": 53,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": false
+  },
+  {
+    "case": "Missing",
+    "model": "7b",
+    "role": "Document",
+    "wall": 4.624,
+    "tokens": 87,
+    "limited": false,
+    "variant": "shipped",
+    "passes_rubric": true
+  },
+  {
+    "variant": "no-role-tip",
+    "case": "Lease",
+    "tokens": 124,
+    "wall": 6.842,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "no-role-tip",
+    "case": "Cursor",
+    "tokens": 145,
+    "wall": 8.205,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "no-role-tip",
+    "case": "Checkouts",
+    "tokens": 165,
+    "wall": 10.037,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": true
+  },
+  {
+    "variant": "no-role-tip",
+    "case": "Backfill",
+    "tokens": 135,
+    "wall": 7.955,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "no-role-tip",
+    "case": "Runbook",
+    "tokens": 74,
+    "wall": 4.438,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "no-role-tip",
+    "case": "Missing",
+    "tokens": 62,
+    "wall": 3.783,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": true
+  },
+  {
+    "variant": "check-example",
+    "case": "Lease",
+    "tokens": 120,
+    "wall": 7.068,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "check-example",
+    "case": "Cursor",
+    "tokens": 119,
+    "wall": 6.997,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "check-example",
+    "case": "Checkouts",
+    "tokens": 189,
+    "wall": 10.945,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "check-example",
+    "case": "Backfill",
+    "tokens": 156,
+    "wall": 8.864,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "check-example",
+    "case": "Runbook",
+    "tokens": 61,
+    "wall": 3.811,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  },
+  {
+    "variant": "check-example",
+    "case": "Missing",
+    "tokens": 80,
+    "wall": 4.779,
+    "limited": false,
+    "model": "9b",
+    "passes_rubric": false
+  }
+]

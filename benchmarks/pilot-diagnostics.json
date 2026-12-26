@@ -1,0 +1,119 @@
+[
+  {
+    "case": "T1",
+    "trial": "direct-sampled",
+    "seconds": 4.474,
+    "tokens": 21,
+    "finish": "stop",
+    "peak": 5.072,
+    "status": "incorrect"
+  },
+  {
+    "case": "T2",
+    "trial": "direct-sampled",
+    "seconds": 1.745,
+    "tokens": 29,
+    "finish": "stop",
+    "peak": 5.05,
+    "status": "incorrect"
+  },
+  {
+    "case": "T3",
+    "trial": "direct-sampled",
+    "seconds": 2.141,
+    "tokens": 35,
+    "finish": "stop",
+    "peak": 5.078,
+    "status": "incorrect"
+  },
+  {
+    "case": "T4",
+    "trial": "direct-sampled",
+    "seconds": 1.506,
+    "tokens": 22,
+    "finish": "stop",
+    "peak": 5.14,
+    "status": "pass"
+  },
+  {
+    "case": "D6",
+    "trial": "compact",
+    "seconds": 1.257,
+    "tokens": 16,
+    "finish": "stop",
+    "peak": 5.174,
+    "status": "pass"
+  },
+  {
+    "case": "T1",
+    "trial": "long",
+    "seconds": 163.724,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.068,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T2",
+    "trial": "long",
+    "seconds": 164.515,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.045,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T3",
+    "trial": "long",
+    "seconds": 175.793,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.073,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T4",
+    "trial": "long",
+    "seconds": 167.958,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.136,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T1",
+    "trial": "long-sampled",
+    "seconds": 167.722,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.068,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T2",
+    "trial": "long-sampled",
+    "seconds": 173.613,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.045,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T3",
+    "trial": "long-sampled",
+    "seconds": 178.021,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.073,
+    "status": "no visible answer"
+  },
+  {
+    "case": "T4",
+    "trial": "long-sampled",
+    "seconds": 177.611,
+    "tokens": 3072,
+    "finish": "length",
+    "peak": 5.136,
+    "status": "no visible answer"
+  }
+]
