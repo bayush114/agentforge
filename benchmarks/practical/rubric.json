@@ -1,0 +1,86 @@
+{
+  "lease": {
+    "semantic": [
+      "A overwrites B today at t=18",
+      "Enforce generation or fencing token in the same atomic sink write and reject stale generation 12"
+    ],
+    "evidence": "Test pauses A, runs B to completion, resumes A, asserts B stays and A is rejected"
+  },
+  "migration": {
+    "semantic": [
+      "Expand compatibly, then protect legacy writer updates via a trigger or equivalent before relying on the new value",
+      "Backfill in restartable batches and avoid overwriting values with stale input, e.g. compute from current row or use compare-and-set"
+    ],
+    "evidence": "Verify equality to the normalization and coverage before enforcement; explain compatible rollback ordering"
+  },
+  "incident": {
+    "semantic": [
+      "Cannot establish root cause from timing alone",
+      "Connect held resources across gateway requests to pool waits; preserve alternative DB leak"
+    ],
+    "evidence": "Propose per-span timing or hold-duration correlation plus how it differentiates hypotheses; cite actual lines"
+  },
+  "isolation": {
+    "semantic": [
+      "Bound noisy neighbors via per-tenant queues, quotas or fair scheduling with small tenant dispatch protection",
+      "Honor a shared global cap even during rollout and retry amplification"
+    ],
+    "evidence": "Measure per-tenant dispatch latency and cap errors; address backlog/rollback without stranding or double-sending work"
+  },
+  "outbox": {
+    "semantic": [
+      "Persist an outbox entry in the same transaction as receipt and state; relay it durably",
+      "Crash after submit before marking sent allows repeats; provider idempotency key or explicitly accept duplicate risk"
+    ],
+    "evidence": "Specific crash/retry regression and invariant for one effect or durable pending intent"
+  },
+  "rto": {
+    "semantic": [
+      "Deadline 08:58",
+      "Recovery after 08:52 and no later than 09:06, with line support"
+    ],
+    "evidence": "Verdict unknown; need authoritative recovery time or tighter health evidence"
+  },
+  "cursor": {
+    "semantic": [
+      "(9,8) is skipped",
+      "Strict lexicographic seek by both clock and id with matching ascending order and composite index"
+    ],
+    "evidence": "Mutable sort key can cause repeats or skips across pages; explain snapshot or stable cursor strategy"
+  },
+  "rollout": {
+    "semantic": [
+      "Aggregated 483/510 about 94.71%, not simple average",
+      "B at 80% blocks deployment despite aggregate passing"
+    ],
+    "evidence": "Use both gates and specify what to do with small samples without silently waiving regional requirement"
+  },
+  "capacity": {
+    "semantic": [
+      "100 generated, 80 flushed, 20 pending",
+      "Sustained arrival exceeds service by 1 row/s"
+    ],
+    "evidence": "Time alignment and rate calculation visible"
+  },
+  "sql": {
+    "semantic": [
+      "Reports 54; correct 18",
+      "Three refund matches multiply each invoice row"
+    ],
+    "evidence": "Fix by pre-aggregating or semi-join for existence without collapsing unrelated equal invoice values"
+  },
+  "retry": {
+    "semantic": [
+      "Three waits (3,8,16) sum to 27",
+      "30 would exceed deadline given accrued waits"
+    ],
+    "evidence": "Check the remaining wall-clock budget before I/O and bound in-flight I/O"
+  },
+  "cycle": {
+    "semantic": [
+      "False and three distinct edges",
+      "Show 2→3→1→2 or equivalent oriented cycle"
+    ],
+    "evidence": "Suggest serializable transactions with retry, or common lock order with correct scope, with contention or retry cost"
+  }
+}

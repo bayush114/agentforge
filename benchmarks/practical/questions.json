@@ -1,0 +1,52 @@
+[
+  {
+    "id": "lease",
+    "question": "Review a worker handoff. At t=0 A claims the image resize job with generation 12. The claim expires at t=10. B claims it at t=11 with generation 13 and publishes B at t=14. A resumes and publishes A at t=18. Today the sink unconditionally overwrites by job ID. Who wins today? Propose a guard at the sink and a regression test that forces this ordering."
+  },
+  {
+    "id": "migration",
+    "question": "Plan a zero-downtime migration of a large orders table to persist normalized email. Older writers stay live during the deploy and may update email. New writers can compute the same deterministic normalization. Cover how the migration stays correct during concurrent updates, how you'll verify it, and rollback before and after enforcing the invariant."
+  },
+  {
+    "id": "incident",
+    "question": "Diagnose this incident and give one discriminating check before changing the service. The runbook has two hypotheses and the excerpt has a missing signal. Cite the relevant lines. Can we identify root cause yet?",
+    "document": "Checkout p95 climbed around 14:05.\nDatabase pool waits grew at 14:06; CPU on the app stayed stable.\nA payment gateway client update rolled out at 14:00.\nRequests hold a DB connection across the gateway call.\nPer-span gateway latency and connection hold duration are missing.\nRunbook hypotheses: slower gateway or a DB leak."
+  },
+  {
+    "id": "isolation",
+    "question": "Design a phased rollout for a shared notification worker. A large tenant repeatedly fills the only queue. Small tenants have a five-second dispatch SLO. The downstream provider enforces a global rate cap. Describe fairness, one failure mode, how to measure the rollout, and a safe rollback."
+  },
+  {
+    "id": "outbox",
+    "question": "Debug a payout notification flow. The DB commits a payout state change and a unique event receipt. The worker then submits an email. It crashes before submitting, and redelivery sees the receipt and returns. Fix this and name a second failure window after your fix. Give an invariant and a concrete test."
+  },
+  {
+    "id": "rto",
+    "question": "The notes are everything we have. Can we prove the restore met RTO? State the deadline, the tightest interval supported by the notes, and which evidence closes the gap. Cite lines.",
+    "document": "Objective: service back within 17 minutes of incident declaration.\nIncident declared at 08:41.\nAt 08:52 service health was red.\nThe 09:06 check was green.\nMonitoring sampled no intermediate health checks."
+  },
+  {
+    "id": "cursor",
+    "question": "Debug a diff feed. Page size is two. Rows ascending by (clock, id) are (8,2), (9,3), (9,8), (10,1), (10,4). The first page is fetched correctly. The second page uses clock > 9. Identify the lost row, give a corrected predicate and index, and discuss one additional risk if clock changes while traversing."
+  },
+  {
+    "id": "rollout",
+    "question": "Review this proposed deploy gate and give a safer version. Region A has 475 successes out of 500, B has 8 out of 10. Deploy rule says aggregate success must be at least 94%; ops also require each region to hit 90%. The narrative says averaging the two percentages is enough. State the decision and one small-sample caveat."
+  },
+  {
+    "id": "capacity",
+    "question": "An import flushes 16 rows every 4 s. A producer emits 5 rows/s for 20 s. The queue begins empty. At second 20, include the full 20 seconds of production and all 5 flushes. Report generated, flushed and pending counts. Then explain whether sustained production is stable and why.\nResult schema: [{\"generated\":\"integer\"},{\"flushed\":\"integer\"},{\"pending\":\"integer\"}]"
+  },
+  {
+    "id": "sql",
+    "question": "A billing report should compute one invoice total per billed account. Determine the displayed total and correct total for account 7, explain the discrepancy, and give a safe SQL repair. Invoice rows for account 7 sum to 18 before joining refunds.\nVerify example:\n```sql\nWITH i(a,v) AS (VALUES(7,8),(7,10)), r(a,v) AS (VALUES(7,2),(7,3),(7,5)) SELECT SUM(i.v) FROM i JOIN r ON r.a=i.a\n```\nResult schema: [{\"reported\":\"integer\"},{\"correct\":\"integer\"}]"
+  },
+  {
+    "id": "retry",
+    "question": "Debug this retry accumulator. Its deadline is 35 ms. All failures enter this wait schedule; the loop only waits if the next wait fits. Return the number of waits accrued and their total. Explain why skipping later iterations differs from a real request deadline that must also cover I/O.\nVerify example:\n```python\nelapsed = 0\nwaited = 0\nfor delay in [3, 8, 16, 30]:\n    if elapsed + delay <= 35:\n        elapsed += delay\n        waited += 1\n[waited, elapsed]\n```\nResult schema: {\"waited\":\"integer\",\"elapsed\":\"integer\"}"
+  },
+  {
+    "id": "cycle",
+    "question": "Review the interleaving below for conflict serializability. Return the verdict and number of conflicting directed edges (distinct transaction pairs). Then propose an isolation or ordering change and explain a cost.\nVerify example:\n```schedule\nW2(B) R3(B) W3(C) R1(C) W1(A) R2(A)\n```\nResult schema: {\"serializable\":\"boolean\",\"edges\":\"integer\"}"
+  }
+]
