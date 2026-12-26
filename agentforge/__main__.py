@@ -3,7 +3,7 @@ from pathlib import Path
 
 from .demo import demo
 from .engine import execute
-from .model import MODELS, weights
+from .model import DEFAULT, MODELS, weights
 from .session import MODES, Backend, answer, chat, repair, rollback
 
 
@@ -15,7 +15,7 @@ def main():
     for name in ["download", "demo", "chat", "run", "undo", *MODES]:
         cmd = sub.add_parser(name)
         if name != "undo":
-            cmd.add_argument("--model", choices=MODELS, default="7b")
+            cmd.add_argument("--model", choices=MODELS, default=DEFAULT)
         if name not in ("download", "demo"):
             cmd.add_argument("repo", type=Path, nargs="?", default=Path.cwd())
         if name == "undo":

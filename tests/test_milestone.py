@@ -68,6 +68,14 @@ class Repo(unittest.TestCase):
 
 
 class TransactionTests(Repo):
+    def test_identical_retry_not_executed_twice(self):
+        runner = Mock(return_value=Result("failed", "not right"))
+        self.assertEqual(
+            self.solve(runner=runner, replies=[response("pytest")] * 2), "exhausted"
+        )
+        self.assertEqual(runner.call_count, 2)
+        self.assertEqual(workspace.git(self.root, "diff"), b"")
+
     def test_undo_previews_all_and_preserves_unrelated_files(self):
         extra = self.root / "note"
         extra.write_text("mine")
@@ -131,6 +139,26 @@ class TransactionTests(Repo):
 
 
 class DiscoveryTests(Repo):
+    def test_followups_stay_bounded_and_exclude_standalone_learning(self):
+        initialize(self.root, PY)
+        backend = Mock(revision="fixture")
+        backend.generate.return_value = "local"
+        history = []
+        for i in range(4):
+            answer(self.root, "ask", str(i), backend, self.logs, history)
+        req = backend.generate.call_args.args[0]
+        self.assertEqual([h["question"] for h in req["prior_discussion"]], ["1", "2"])
+        answer(self.root, "learn", "design", backend, self.logs, history)
+        self.assertNotIn("prior_discussion", backend.generate.call_args.args[0])
+        self.assertFalse(backend.generate.call_args.args[0]["excerpts"])
+
+    def test_dependencies_precede_callers(self):
+        initialize(self.root, PY)
+        self.assertEqual(
+            Catalog(self.root).select("fix shipping quote in pricing.py")[0],
+            ["packing.py", "pricing.py"],
+        )
+
     def test_search_and_import_ranking(self):
         initialize(
             self.root,

@@ -205,7 +205,43 @@ class Catalog:
             )
             context.update(adjacent)
             frontier = adjacent
-        return sources, tests, sorted(context)
+        # Place dependencies before their callers, tolerating cycles.
+        ordered = []
+        seen = set()
+
+        def visit(n):
+            if n in seen:
+                return
+            seen.add(n)
+            for child in sorted(self.links[n].intersection(sources)):
+                visit(child)
+            ordered.append(n)
+
+        for n in sources:
+            visit(n)
+        return ordered, tests, sorted(context)
+
+    def ownership(self, sources):
+        index = []
+        for n in sources:
+            code = self.files[n]
+            if n.endswith(".py"):
+                try:
+                    names = [
+                        item.name
+                        for item in ast.parse(code).body
+                        if isinstance(
+                            item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+                        )
+                    ]
+                except (ValueError, SyntaxError, RecursionError):
+                    names = []
+            else:
+                names = re.findall(
+                    r"\bexport\s+(?:async\s+)?(?:function|class|const)\s+(\w+)", code
+                )
+            index.append(n + " defines " + ", ".join(names[:6]) if names else n)
+        return ". ".join(index)[:650]
 
     def review(self):
         result = {}

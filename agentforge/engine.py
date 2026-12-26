@@ -171,6 +171,7 @@ def execute(
             "read_only": {n: files[n] for n in tests + context},
             "baseline": baseline.detail or baseline.status,
         }
+        attempted = {}
         for attempt in range(1, attempts + 1):
             log("generation", attempt=attempt)
             raw = model(request)
@@ -184,6 +185,16 @@ def execute(
                 )
                 continue
             patch = "".join(workspace.diff(n, files[n], s) for n, s in changes.items())
+            identity = tuple(sorted(changes.items()))
+            if identity in attempted:
+                log("rejected", attempt=attempt, reason="duplicate")
+                print("Repeated failed patch. Skipping execution.")
+                request["feedback"] = {
+                    "reason": "Repeated failed patch. Try a different implementation.",
+                    "failed_patch": patch,
+                    "diagnostic": attempted[identity],
+                }
+                continue
             name = f"attempt-{attempt}.diff"
             (journal.path / name).write_text(patch)
             log("proposed", attempt=attempt, diff=name, plan=plan[:500])
@@ -193,6 +204,7 @@ def execute(
                 return finish("declined")
             checked = check({**files, **changes}, attempt)
             if checked.status != "passed":
+                attempted[identity] = checked.detail
                 request["feedback"] = {
                     "failed_patch": patch,
                     "status": checked.status,

@@ -142,7 +142,7 @@ def invoke(work, cmd, timeout, marker):
         )
         ok = code == 0 and re.search(marker, detail)
         if not ok and not detail.strip():
-            detail=f"Sandbox process exited with status {code} and no test report"
+            detail = f"Sandbox process exited with status {code} and no test report"
         return Result("passed" if ok else "failed", detail)
 
 

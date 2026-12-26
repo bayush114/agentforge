@@ -3,10 +3,7 @@
 import json
 import os
 
-MODEL = "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit"
-REVISION = "019cc73c45c770444708a6dd8690c66243cc5c80"
-
-
+DEFAULT = "9b"
 MODELS = {
     "7b": [
         "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit",
@@ -19,8 +16,10 @@ MODELS = {
     "9b": ["mlx-community/Qwen3.5-9B-4bit", "8b2b98c00a6b4d291155e4890773ca8f769aee53"],
 }
 
+MODEL, REVISION = MODELS[DEFAULT]
 
-def weights(download=False, key="7b"):
+
+def weights(download=False, key=DEFAULT):
     from huggingface_hub import snapshot_download
 
     return snapshot_download(
@@ -33,7 +32,7 @@ def weights(download=False, key="7b"):
 
 
 class LocalCoder:
-    def __init__(self, key="7b"):
+    def __init__(self, key=DEFAULT):
         os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
         from mlx_lm import load
 
