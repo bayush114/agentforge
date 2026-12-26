@@ -16,10 +16,21 @@ import SwiftUI
       exit(1)
     }
   }
-  await pause(0.35)
+  // Window ordering can trail onAppear during a cold process start.
+  let deadline = Date().addingTimeInterval(12)
+  while !NSApp.windows.contains(where: { $0.isVisible && $0.frame.width > 700 })
+    && Date() < deadline
+  {
+    await pause(0.05)
+  }
+  await pause(0.15)
   guard let view = NSApp.windows.first(where: { $0.isVisible && $0.frame.width > 700 })?.contentView
   else {
-    report("FAILED window")
+    report(
+      "FAILED window "
+        + String(
+          describing: NSApp.windows.map { [$0.frame.width, $0.frame.height, $0.isVisible ? 1 : 0] })
+    )
     exit(2)
   }
   report("window ready")

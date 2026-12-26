@@ -19,7 +19,11 @@ let muted = Color.secondary
         }
         .onAppear {
           NSApp.setActivationPolicy(.regular)
+          NSWindow.allowsAutomaticWindowTabbing = false
           NSApp.activate(ignoringOtherApps: true)
+          DispatchQueue.main.async {
+            NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
+          }
           #if SMOKE
             Task { await runSmoke(session) }
           #endif
