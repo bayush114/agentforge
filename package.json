@@ -1,0 +1,1 @@
+{"name":"agentforge-typecheck","private":true,"dependencies":{"@types/node":"24.19.5","typescript":"5.9.3"}}
