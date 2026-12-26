@@ -8,14 +8,17 @@ A terminal coding assistant that runs on your Apple silicon Mac. Ask about a rep
 
 ```text
 forge › Where do we calculate shipping charges?
-forge › /plan Add a configurable free shipping threshold
+forge › /symbol quote
+forge › /deps pricing.py
+forge › /debug Why do partial cartons ship free?
+forge › /design How should we add regional tax rules?
 forge › /review Check my changes for rounding errors
 forge › /edit Fix partial carton rounding and include equality at the free shipping threshold
 ```
 
 The agent selects relevant sources and tests. You approve the baseline test run, each proposed patch before testing, and the final write. It leaves a verified diff if you decline the write.
 
-[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [Benchmark and validation](docs/validation.md)
+[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [Portfolio benchmark](benchmarks/README.md) · [Earlier validation](docs/validation.md)
 
 ## Install
 
@@ -58,7 +61,9 @@ flowchart TD
   W -.-> L
 ```
 
-The default **Qwen3.5 9B 4-bit** solved both synthetic two-module tasks in a small local comparison. The 7B and 14B checkpoints remain optional. Read the [measured results](docs/validation.md) before choosing a model.
+**Qwen3.5 9B 4-bit** is the default. The [portfolio benchmark](benchmarks/README.md) compares repository questions, code reviews and repairs using pinned source from two applications. Optional models include the higher-precision `9b-q8`.
+
+Use `/symbol` and `/deps` to check the sources behind an answer. The terminal compares cited locations with the excerpts it supplied. A matching line can still be misinterpreted. Java, SQL and TSX are read-only. Project notes and checkpoints are [opt-in](docs/guide.md#remember-a-project).
 
 ## Test the controller
 
@@ -72,4 +77,4 @@ GitHub Actions exercises the controller on Linux and the actual sandbox on macOS
 
 ## Limits
 
-Use trusted personal projects and non-sensitive inputs. Editing supports up to five clean tracked sources of one language, one exact replacement per file and a combined 20 KB snapshot. Tests run against selected files with a fixed toolchain. Arbitrary project scripts, external services, package installation during runs and mixed-language builds are outside this scope. Read-only analysis uses excerpts and can be wrong. Always review the diff and run your project's complete checks before merging.
+Use trusted personal projects and non-sensitive inputs. Editing supports up to five clean tracked sources of one language, one exact replacement per file and a combined 512,000-byte snapshot (256,000 bytes per file). The model sees bounded excerpts of large inputs. Tests run against selected files with a fixed toolchain. Arbitrary project scripts, external services, package installation during runs and mixed-language builds are outside this scope. Read-only analysis uses excerpts and can be wrong. Always review the diff and run your project's complete checks before merging.

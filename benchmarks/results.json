@@ -1,0 +1,366 @@
+{
+  "baseline": {
+    "loads": [
+      {
+        "model": "9b",
+        "load_seconds": 3.62
+      },
+      {
+        "model": "9b",
+        "load_seconds": 2.26
+      }
+    ],
+    "cases": [
+      {
+        "id": "J1",
+        "seconds": 48.46,
+        "peak_gib": 6.2,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "Based on the provided excerpts, here is the analysis of the Lever import flow, parameters, and stop conditions.\n\n### 1. Page Size and Pagination Cap\n*   **Page Size:** The code references a constant `PAGE_SIZE` (line 61). The exact integer value is **not defined** in the provided excerpts; it is assumed to be imported from another module or defined elsewhere in the file.\n*   **Pagination Cap:** The loop iterates up to `MAX_PAGES` (line 58). The exact integer value is **not defined** in the provided excerpts.\n\n### 2. Exact Stop Condition\nThe loop terminates early based on the length of the returned batch:\n*   **Condition:** `if len(batch) < PAGE_SIZE:` (line 74).\n*   **Action:** The function executes `return` (line 75), exiting the loop immediately.\n*   **Logic:** This implies that if the API returns fewer items than the requested `PAGE_SIZE`, the API has reached the end of the available data for that board.\n\n### 3. What Happens at the Cap?\nIf the loop completes all iterations without triggering the early return (i.e., every batch returned exactly `PAGE_SIZE` items):\n*   **Condition:** The loop finishes its range `range(MAX_PAGES)` without hitting the `return` statement.\n*   **Action:** The function raises a `ValueError` with the message `\"Pagination limit reached\"` (line 76).\n\n### 4. Repository Flow (Lever Provider Only)\nThe flow is isolated to the `lever` provider branch within `backend/feeds.py`:\n1.  **Provider Check:** The function `postings` checks if `source.provider == \"lever\"` (line 57).\n2.  **Initialization:** It retrieves the board ID (`source.board`) (line 56).\n3.  **Iteration:** It loops from `0` to `MAX_PAGES - 1` (line 58).\n4.  **Fetch:** Inside the loop, it calls `fetch` with a URL constructed using `skip` and `limit` parameters (lines 59–62).\n    *   `skip` is calculated as `page * PAGE_SIZE`.\n    *   `limit` is set to `PAGE_SIZE`.\n5.  **Validation:** It checks if the returned `batch` is a list and if its length does not exceed `PAGE_SIZE` (lines 64–65). If not, it raises `ValueError(\"Unexpected Lever response\")`.\n6.  **Yield:** It yields `listing` objects for each job in the batch (lines 66–73).\n7.  **Termination Check:** It checks if the batch length is less than `PAGE_SIZE` (line 74).\n    *   If **True**: Returns (stops processing).\n    *   If **False**: Continues to the next iteration.\n8.  **Failure:** If the loop exhausts `MAX_PAGES` without returning, it raises `ValueError(\"Pagination limit reached\")` (line 76).\n\n### 5. Key Dependencies\n*   **`fetch`**: A function called on lines 60 and 84. Its implementation is **not provided** in the excerpts.\n*   **`listing`**: A function called on lines 67–73. Its implementation is **not provided** in the excerpts.\n*   **`MAX_PAGES`**: A constant used for the loop range. **Not defined** in the excerpts.\n*   **`PAGE_SIZE`**: A constant used for request limits. **Not defined** in the excerpts.\n*   **`source`**: An object containing `board` and `provider` attributes.\n*   **`client`**: An HTTP client instance passed to `fetch`.\n*   **`report`**: An argument passed to `fetch`.\n\n### 6. Gaps in Supplied Excerpts\nThe following information is required to fully answer the user's question regarding specific values but is missing from the provided text:\n1.  **Value of `PAGE_SIZE`**: Defined in `backend/feeds.py` but not visible in the snippet.\n2.  **Value of `MAX_PAGES`**: Defined in `backend/feeds.py` but not visible in the snippet.\n3.  **Implementation of `fetch`**: The logic for making the HTTP request and handling the response is missing.\n4.  **Implementation of `listing`**: The logic for constructing the output object is missing.\n5.  **Dependency Imports**: The imports at the top of `backend/feeds.py` are missing, so we cannot confirm if `MAX_PAGES` and `PAGE_SIZE` are imported from a configuration file or another module.",
+        "pass": false
+      },
+      {
+        "id": "J2",
+        "seconds": 49.96,
+        "peak_gib": 6.2,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "**Diagnosis:** The `last_seen_at` field advances because the `update` operation in `backend/main.py` (lines 160–162) explicitly sets it, bypassing the write guard that protects the `version` field.\n\n**Evidence & Trace:**\n\n1.  **The Write Guard (Version Check):**\n    The `update` endpoint (`/api/jobs/{id}`) in `backend/main.py` implements a write guard by checking the `version` field before allowing any modification.\n    *   **Line 235:** `if data.version != row.version:`\n    *   **Line 236:** `raise HTTPException(409, \"Changed in another tab. Reload before saving.\")`\n    *   **Logic:** If the client sends a payload with a `version` that does not match the current row's `version`, the request is rejected immediately. No database update occurs.\n\n2.  **The Flawed Update Logic (Last Seen):**\n    The `update` logic proceeds only if the version matches. However, inside the successful update block, the code unconditionally updates `last_seen_at` regardless of whether the payload actually changed or if the `last_seen_at` timestamp was already newer.\n    *   **Line 247–261:** The `s.update(...)` block executes.\n    *   **Line 254:** ` \"version\": data.version + 1,` (This increments the version, allowing the next edit).\n    *   **Line 252:** `\"payload\": json.dumps(d),` (This updates the payload).\n    *   **Missing Guard:** There is no check comparing `data.last_seen_at` (if provided) or the current `row.last_seen_at` against the `seen` timestamp from the import logic. The code blindly sets the timestamp to `now()` (via `updated_at=now()` in line 238, though `last_seen_at` is not explicitly set there, the `update` call on line 252/254/255 does not include `last_seen_at` in the *payload* update, but the *dedup* update logic in the import function does).\n\n    *Correction on Trace:* Let's re-examine the import logic vs the update logic.\n\n    **Re-evaluating the Import Logic (`backend/main.py` lines 155–162):**\n    This function appears to be the \"duplicate feed import\" logic mentioned in the prompt.\n    *   **Line 155:** `stmt.on_conflict_do_nothing(index_elements=[Job.dedup]).returning(Job.id)`\n        *   **Effect:** If a job with the same `dedup` key exists, the `INSERT` fails silently (no exception raised, no row returned).\n    *   **Line 159:** `if not inserted and seen:`\n        *   **Condition:** If the job was *not* inserted (because it already exists) AND we have a `seen` timestamp (from the feed).\n    *   **Line 160–162:**\n        ```python\n        s.query(Job).filter(\n            Job.dedup == dedup, (Job.last_seen_at.is_(None)) | (Job.last_seen_at < seen)\n        ).update({\"last_seen_at\": seen}, synchronize_session=False)\n        ```\n    *   **The Conflict:**\n        1.  The `INSERT` fails due to the unique constraint on `dedup` (Line 155).\n        2.  The code assumes the job is \"new\" enough to update the `last_seen_at` timestamp if `seen` is newer than the existing `last_seen_at` (Line 161).\n        3.  **Crucially:** The `update` statement (Line 162) sets `last_seen_at` to `seen`.\n        4.  **The Gap:** The `update` statement **does not** increment the `version` column.\n            *   Line 162: `.update({\"last_seen_at\": seen}, ...)`\n            *   The `version` column is untouched.\n    *   **Result:**\n        *   `last_seen_at` advances to `seen`.\n        *   `version` remains at its old value (e.g., 1).\n        *   `payload` remains unchanged (since the `update` dict doesn't include it).\n\n    **Why the User Sees \"Edited Job Payload and Version Survived\":**\n    The user's premise (\"edited job payload and version survived\") implies they expect the `version` to increment or the `payload` to change when they perform an edit, or they are confused",
+        "pass": true
+      },
+      {
+        "id": "J3",
+        "seconds": 32.9,
+        "peak_gib": 5.19,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "**Concrete Bug:**\nThe change introduces a race condition in the `update` operation by removing the `Job.version` filter.\n*   **Evidence:** In `backend/main.py` (line 249), the filter is changed from `.filter(Job.id == id, Job.version == data.version)` to `.filter(Job.id == id)`.\n*   **Trace:**\n    1.  **Scenario:** Two editors (A and B) attempt to update the same `Job` instance (ID: 123) simultaneously.\n    2.  **Initial State:** Job 123 has `version = 1`. Editor A has `version = 1`, Editor B has `version = 1`.\n    3.  **Execution:**\n        *   Editor A reads Job 123 (`version=1`), modifies payload, and sends an update request with `version=1`.\n        *   Editor B reads Job 123 (`version=1`), modifies payload differently, and sends an update request with `version=1`.\n    4.  **Database State (before updates):** Job 123 is still `version=1`.\n    5.  **Transaction A:** Executes `UPDATE jobs SET payload=A_data WHERE id=123`. The `version` check is gone. The row is updated. `version` remains 1 (or increments if logic elsewhere handles it, but the *payload* is overwritten).\n    6.  **Transaction B:** Executes `UPDATE jobs SET payload=B_data WHERE id=123`. The `version` check is gone. The row is updated again.\n    7.  **Result:** The final state of Job 123 contains `payload=B_data`. Editor A's changes are completely lost.\n    8.  **Comparison with Test Assertions (Implicit):** A correct implementation would assert that the final payload matches the *last* committed version or that concurrent updates are serialized/merged. The current code allows the last writer to win arbitrarily, violating the optimistic locking pattern implied by the presence of a `version` field.\n\n**Consequence:**\n**Lost Updates.** Concurrent edits overwrite each other's changes, leading to data corruption or silent data loss for the first editor to commit.\n\n**Precise Fix:**\nRestore the version check in the filter to enforce optimistic locking.\n*   **Fix:** Revert the change in `backend/main.py` to include `Job.version == data.version` in the filter.\n*   **Code:**\n    ```python\n    # backend/main.py\n    result = (\n        s.query(Job)\n        .filter(Job.id == id, Job.version == data.version)  # Restore this line\n        .update(\n            {\n                \"payload\": json.dumps(d),\n                \"version\": data.version + 1,  # Ensure version increments on success\n            }\n        )\n        .execution_options(synchronize_session=False) # Critical for row-level locking\n    )\n    ```\n    *(Note: `synchronize_session=False` is required to prevent the \"update of a row that was already updated\" error in SQLAlchemy when multiple sessions modify the same row, ensuring the `version` check happens against the original row state.)*\n\n**Uncertainty:**\n*   The provided excerpts do not show the `execution_options(synchronize_session=False)` line. If this line is missing elsewhere in the codebase, the fix above might raise a `StaleDataError` instead of silently losing updates, which is a different (but safer) behavior.\n*   The logic for incrementing `version` (`data.version + 1`) is assumed based on standard optimistic locking patterns but is not visible in the provided diff snippet.",
+        "pass": true
+      },
+      {
+        "id": "J4",
+        "seconds": 47.82,
+        "peak_gib": 6.2,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "Based on the provided excerpts, here is the analysis and design for the fourth job board adapter, addressing normalization and error handling.\n\n### 1. Analysis of Existing Implementation\n\n**Current Normalization Location:**\nNormalization logic is currently **scattered** and **hardcoded** within the adapter implementations in `backend/feeds.py`.\n*   **Lever (lines 57-76):** Hardcoded field mapping (`text`, `hostedUrl`, `categories.location`, `descriptionPlain`).\n*   **Greenhouse (lines 78-96):** Hardcoded logic for `content` extraction (regex) and field mapping.\n*   **Ashby (lines 78-106):** Hardcoded logic for `isListed` checks and URL path parsing.\n*   **Gap:** There is no central `normalize` function. The `listing` function (implied by the `yield` statements) appears to be the canonical output, but the adapters directly construct the data structure for it without a shared transformation layer.\n\n**Current Ingestion Transaction (`insert_posting`):**\n*   **Location:** `backend/main.py` (lines 135-163).\n*   **Behavior:**\n    1.  Prepares a dictionary `d` with timestamps, history, and rank.\n    2.  Constructs a `Job` row with a UUID `id`, a `dedup` key, and the serialized `payload`.\n    3.  Executes an `INSERT ... ON CONFLICT DO NOTHING` statement using the `dedup` column as the conflict target.\n    4.  **Malformed Handling:** If `inserted` is `False` (meaning the `dedup` key already exists), it checks if the incoming `seen` timestamp is newer than the existing `last_seen_at`.\n        *   If `seen` is `None` or older, it does **nothing** (ignores the update).\n        *   If `seen` is newer, it updates the `last_seen_at` timestamp on the existing row (lines 159-162).\n    5.  **Result:** It returns `True` only if a new row was inserted. If the row already exists and the data is stale, it returns `False`.\n\n### 2. Design Proposal\n\n#### A. Where Normalization Should Live\nNormalization should be extracted into a dedicated function, likely `backend/feeds.py` (or a new `backend/normalization.py` if the repo structure allows, but given the excerpts, extending `feeds.py` is the safest bet to keep adapter logic together).\n\n**Reasoning:**\n1.  **Decoupling:** Currently, `postings` yields raw data from specific providers. The `insert_posting` function expects a normalized dictionary `d` (specifically looking for `created_at`, `updated_at`, `rank`, `source`, `source_id`, `payload`).\n2.  **Consistency:** All adapters must produce the same schema (`listing` object) before it hits the database.\n3.  **Maintainability:** If a provider changes their API (e.g., Ashby adds a new field), you only update the adapter, not the ingestion logic or the database schema.\n\n**Proposed Implementation:**\nCreate a `normalize` function that accepts the raw job object from the adapter and returns the standardized `d` dictionary required by `insert_posting`.\n\n```python\n# backend/feeds.py (New section after existing adapters)\n\ndef normalize(raw_job: dict, source: Source) -> dict:\n    \"\"\"\n    Transforms raw job data from any provider into the canonical 'listing' structure\n    expected by insert_posting.\n    \n    Returns:\n        dict: A dictionary containing 'id', 'title', 'text', 'location', 'source', \n              'source_id', 'created_at', 'updated_at', 'rank', 'history', 'payload'.\n    \"\"\"\n    # 1. Extract common fields based on provider logic\n    # This replaces the hardcoded yields in Lever, Greenhouse, Ashby\n    job_id = raw_job.get(\"id\") or raw_job.get(\"path\") # Handle Ashby path fallback\n    title = raw_job.get(\"title\")\n    location = raw_job.get(\"location\")\n    description = raw_job.get(\"descriptionPlain\") or raw_job.get(\"content\")\n    \n    # 2. Construct the canonical payload\n    # Note: 'created_at' and 'updated_at' are usually derived from the job itself \n    # or the adapter's fetch time. 'insert_posting' adds history and rank here.\n    now = datetime.now(timezone.utc)\n    \n    d = {\n        \"id\": job_id,\n        \"title\": title,\n        \"text\": description,\n        \"",
+        "pass": false
+      },
+      {
+        "id": "N1",
+        "seconds": 47.44,
+        "peak_gib": 6.2,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "Based on the provided excerpts, here is the analysis of the repository flow, interfaces, and key dependencies regarding retry-safe inserts and ordered per-account pulls.\n\n### 1. Key Dependencies\nThe system relies on a shared data model and a specific database schema to ensure consistency between the client and server.\n\n*   **`lib/model.ts`**: Defines the core data structures and validation logic.\n    *   **`RecordEntry`** (Line 3): The unified interface for data records. It contains an `id` (string), `kind` ('session' | 'routine' | 'weight'), `date` (string), and kind-specific fields (`weight`, `name`, `exercises`).\n    *   **`validRecord`** (Line 4): A type guard function that ensures incoming data conforms to the `RecordEntry` schema before processing.\n    *   **`canonicalRecord`** (Line 15): Normalizes records into a standard format (e.g., expanding `weight` records into `name`/`exercises` structures) to ensure the client and server serialize data identically.\n    *   **`mergeRecords`** (Line 11): Combines records from two sources (client and server) by ID, preserving the most recent version based on date and ID lexicographical order.\n*   **`lib/local.ts`**: Manages the local IndexedDB state on the client side.\n    *   **`Cache`** (Line 7): The in-memory representation of the local database, containing `records`, `pending` IDs, and a `cursor` for pagination.\n    *   **`addRecords`** (Line 55): Adds new records to the local cache, deduplicating by ID and marking new items as `pending`.\n    *   **`acknowledge`** (Line 73): Removes IDs from the `pending` list once the server confirms receipt.\n    *   **`receive`** (Line 78): Updates the local cache with records pushed from the server, updating the `cursor`.\n*   **`lib/sync-server.ts`**: Handles the API logic on the server side.\n    *   **`db`**: A database instance (likely Cloudflare D1/SQLite based on the `prepare` method usage) containing the `entries` table.\n    *   **`syncRequest`** (Line 3): The main handler exported by this module, invoked by the API route.\n\n### 2. Interfaces and Data Flow\nThe synchronization flow is bidirectional, utilizing specific HTTP methods and database operations.\n\n#### A. Push Flow (Client to Server) - Retry-Safe Inserts\n*   **Trigger**: The client calls `POST /api/sync` (Line 40 in `sync-client.ts`).\n*   **Payload**: A JSON body containing an array of `records` (up to 50 items, max 1MB) (Lines 11, 32).\n*   **Server Validation**:\n    *   Checks for valid JSON (Line 28).\n    *   Validates record count (max 50) and structure (Lines 31-33).\n    *   **Retry Safety Mechanism**: The server executes a batch insert with `ON CONFLICT DO NOTHING` (Lines 39-44).\n        *   **SQL**: `INSERT INTO entries(user_id,record_id,kind,payload,created_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,record_id) DO NOTHING`\n        *   **Logic**: If a record with the same `user_id` and `record_id` already exists, the insert is silently ignored. This prevents duplicate data and allows the client to retry failed requests without corrupting the database.\n*   **Response**: The server returns an `ack` array containing the IDs of the records that were successfully inserted (Line 54).\n*   **Client Action**: The client calls `acknowledge` (Line 66 in `sync-client.ts`) to remove processed IDs from its local `pending` list.\n\n#### B. Pull Flow (Server to Client) - Ordered Per-Account\n*   **Trigger**: The client calls `GET /api/sync` (Line 40 in `sync-client.ts`).\n*   **Parameters**: Includes a `cursor` query parameter representing the last received sequence number (Line 71).\n*   **Server Query**:\n    *   **Ordering**: The query explicitly orders results by `sequence` in ascending order (Line 61).\n        *   **SQL**: `SELECT sequence,payload FROM entries WHERE user_id=? AND sequence>? ORDER BY sequence ASC LIMIT 200`\n    *   **Filtering**: Filters by `user_id` (per-account) and `sequence > cursor`.\n    *  ",
+        "pass": false
+      },
+      {
+        "id": "N2",
+        "seconds": 30.45,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "**Answer:**\nThe provided excerpts **do not contain any code that schedules periodic syncs** or implements logic to **avoid overlapping calls** based on a timer/interval. Consequently, no exact interval can be given.\n\n**Evidence & Analysis:**\n\n1.  **No Scheduler Logic:**\n    *   `lib/sync-client.ts` (lines 56–85) contains a `while` loop that drives the sync process.\n    *   Line 57: `while (cache.pending.length)` handles immediate, user-triggered uploads of pending records.\n    *   Lines 70–85: A `for (;;) { ... }` loop handles the pull of new records from the server.\n    *   **Gap:** There is no `setInterval`, `setTimeout`, `cron`, or any other mechanism in the provided text that initiates a sync automatically after a delay. The client only syncs when `update(cache)` is called (line 67, 83), which implies an external trigger (e.g., a button press or a separate, unsupplied background worker).\n\n2.  **No Overlap Protection via Timing:**\n    *   `lib/sync-server.ts` (lines 15–55) handles POST requests.\n    *   Line 13: Checks `X-Next-Set-Owner` header. If the owner changes, it returns a 409 error.\n    *   Line 43: Uses `ON CONFLICT ... DO NOTHING`.\n    *   **Gap:** The protection against overlapping calls relies entirely on **request validation** (checking the `X-Next-Set-Owner` header) and **database idempotency** (`DO NOTHING`), not on preventing concurrent requests via timing (e.g., locking a resource for X seconds).\n    *   `app/api/sync/route.ts` (lines 1–5) simply forwards the request to `syncRequest`. It does not implement a rate limiter or a mutex.\n\n3.  **Missing Interval:**\n    *   Since there is no periodic scheduling logic in the excerpts, there is no variable defining an interval (e.g., `const INTERVAL = 60000`).\n\n**Assumptions:**\n*   The \"periodic sync\" mentioned in the question likely refers to a feature implemented in a part of the codebase **not included** in the supplied excerpts (e.g., a separate background worker, a cron job in `wrangler.toml`, or a UI timer not shown here).\n*   The \"avoid overlapping calls\" requirement is partially met by the server-side validation (409 status) and DB constraints, but the mechanism is **state-based** (checking headers/IDs) rather than **time-based** (sleeping/waiting).\n\n**Conclusion:**\nBased strictly on the provided text, the system is **event-driven**, not periodic. It avoids overlaps by rejecting requests with mismatched owners (409) and ignoring duplicate database entries, rather than by scheduling intervals to prevent concurrency.",
+        "pass": false
+      },
+      {
+        "id": "N3",
+        "seconds": 39.15,
+        "peak_gib": 5.23,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "### Analysis of Changed Acknowledgement Logic\n\n**1. Identification of Concrete Bug/Regression**\nThe change in `lib/sync-client.ts` (lines 62–63) introduces a regression by removing the validation that ensures the server returned acknowledgements for the **specific** records sent.\n\n*   **Original Logic:**\n    ```typescript\n    ack.length !== records.length ||\n    !records.every((r) => ack.includes(r.id))\n    ```\n    This logic required two conditions:\n    1. The length of the acknowledgement array must match the number of sent records.\n    2. **Every** sent record ID must be present in the acknowledgement array.\n\n*   **New Logic:**\n    ```typescript\n    ack.length !== records.length\n    ```\n    This logic only checks the length. It fails to verify that the returned IDs correspond to the sent IDs.\n\n**2. Example of Invalid Server Reply Now Passing Validation**\nBecause the `every` check is removed, the client will now accept an acknowledgement array that has the correct length but contains **different IDs** than what was sent.\n\n*   **Scenario:**\n    *   **Sent IDs:** `['id-1', 'id-2']`\n    *   **Server Reply (Invalid):** `['id-3', 'id-4']`\n\n*   **Trace against New Logic:**\n    1.  `records.length` is 2.\n    2.  `ack.length` is 2.\n    3.  Condition `ack.length !== records.length` evaluates to `2 !== 2`, which is `false`.\n    4.  The `if` block condition is `false`, so the error is **not** thrown.\n    5.  **Result:** The client proceeds to `cache = await acknowledge(key, ack)`, incorrectly assuming `id-1` and `id-2` were acknowledged when `id-3` and `id-4` were actually acknowledged.\n\n*   **Trace against Original Logic (for contrast):**\n    1.  `records.every((r) => ack.includes(r.id))` would check if `'id-1'` is in `['id-3', 'id-4']` (false) and if `'id-2'` is in `['id-3', 'id-4']` (false).\n    2.  The condition would evaluate to `true`, triggering the `throw Error(invalid)`.\n\n**3. Missing Tests**\nThe provided excerpts do not show any test files, but based on the logic change, the following test cases are missing or insufficient:\n*   **Missing:** A test case verifying that the client rejects an acknowledgement array where the **length matches** but the **content (IDs) does not match** the sent records.\n*   **Missing:** A test case verifying that the client rejects an acknowledgement array where the **length is correct** but **missing specific IDs** from the sent batch (e.g., sent 3 items, received 3 items, but one ID is different).\n\n**4. Proposed Fix**\nRestore the validation logic to ensure that the acknowledgement array contains exactly the IDs of the records that were sent. The fix should re-add the `every` check.\n\n*   **File:** `lib/sync-client.ts`\n*   **Lines:** 62–63\n*   **Fix:**\n    ```diff\n    -      ack.length !== records.length\n    +      ack.length !== records.length ||\n    +      !records.every((r) => ack.includes(r.id))\n    ```\n\n**5. Uncertainty**\n*   **Performance:** The original implementation used `Array.prototype.includes` inside an `every` callback. In a large batch of records, this results in $O(N^2)$ complexity. If the repository has performance constraints for large sync batches, the original implementation might have been intentionally slow, and the new implementation is an optimization. However, without evidence of performance bottlenecks or a separate validation step elsewhere, this optimization is likely a bug because it compromises data integrity.\n*   **Server Behavior:** If the server is guaranteed to return *only* the IDs of the sent records (and never returns extra IDs or drops IDs while maintaining length), the length check alone might be mathematically sufficient. However, in distributed systems, network issues or server-side logic errors could cause the server to return a shuffled or incorrect set of IDs with the same count, making the length check insufficient for correctness.",
+        "pass": true
+      },
+      {
+        "id": "N4",
+        "seconds": 46.96,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "### Analysis of Current Behavior\n\nBased on the provided excerpts, here is the trace of the current synchronization logic and the specific mechanisms handling state:\n\n1.  **Client-Side Pending State (`lib/sync-client.ts`):**\n    *   **Initialization:** `cache.pending` is loaded from local storage (`readCache`).\n    *   **Upload Loop:** The client iterates through `cache.pending` (lines 57–68).\n    *   **Submission:** It sends a batch of records to the server via `request(\"\", ...)` (line 59).\n    *   **Verification:** It checks if the server's acknowledgement (`ack`) contains all sent record IDs (lines 60–65). If not, it throws an error.\n    *   **Removal of Pending IDs:** Upon successful verification, the client calls `acknowledge(key, ack)` (line 66).\n        *   **Implementation:** In `lib/local.ts` (lines 73–77), `acknowledge` filters the `pending` set: `pending: c.pending.filter((id) => !ids.includes(id))`.\n        *   **Effect:** Any ID in the `ack` array is removed from `pending`. If the server fails to acknowledge a specific ID (e.g., due to a transient network error causing a timeout before the `ack` arrives), that ID remains in `pending` on the client side.\n\n2.  **Server-Side Storage (`lib/sync-server.ts`):**\n    *   **Insertion:** When receiving a POST request, the server executes a database batch insert (lines 39–53).\n    *   **Conflict Resolution:** The SQL statement uses `ON CONFLICT(user_id, record_id) DO NOTHING`.\n        *   **Effect:** If a record with the same `user_id` and `record_id` already exists in the database, the `INSERT` is silently ignored. No error is thrown, and no acknowledgement is returned for that specific record.\n    *   **Acknowledgement Generation:** The server returns an `ack` array containing the IDs of *all* records received in the request body (line 54), regardless of whether they were actually inserted into the DB (due to the `DO NOTHING` clause).\n\n### Identified Gaps & Risks\n\n*   **The \"Lost Ack\" Scenario:**\n    1.  Client sends Record A.\n    2.  Server receives Record A and inserts it (or ignores it if duplicate).\n    3.  Server returns `ack: [\"A\"]`.\n    4.  **Network Failure:** The response containing `[\"A\"]` is lost or times out before the client processes it.\n    5.  **Client Behavior:** The `request` call throws an error (line 52 in client: `!result.ok` or line 51 `401`/`409`? Actually, line 52 catches non-2xx, but a timeout might just leave the promise hanging or resolve to an error. If the timeout happens *after* the server processed it but *before* the client gets the response, the client sees an error).\n    6.  **Result:** The client throws `Error(invalid)` (line 65). The loop breaks.\n    7.  **State Mismatch:**\n        *   **Server:** Record A is in the DB.\n        *   **Client:** Record A is still in `cache.pending` (because `acknowledge` was never called).\n    8.  **Retry:** The user retries. The client sends Record A again.\n    9.  **Server:** `ON CONFLICT ... DO NOTHING` prevents duplication. Record A is not stored again.\n    10. **Server Response:** Returns `ack: [\"A\"]` (because it was in the request body).\n    11. **Client:** Receives `ack: [\"A\"]`. Calls `acknowledge`. Removes A from `pending`.\n    12. **Outcome:** **Safe.** No duplication occurs on the server side. The client eventually cleans up its pending list.\n\n*   **The \"Lost Upload\" Scenario (Client side failure):**\n    *   If the client fails to send the request entirely (e.g., app crashes), the server never sees the record.\n    *   **Result:** Record A stays in `pending` forever.\n    *   **Outcome:** **Safe.** The record is not duplicated on the server.\n\n*   **The \"Lost Download\" Scenario (Client side failure):**\n    *   Client uploads Record A. Server inserts A. Server returns `ack: [\"A\"]`.\n    *   Network drops the response. Client times out (line 48).\n    *   Client throws",
+        "pass": false
+      },
+      {
+        "id": "J5",
+        "seconds": 11.62,
+        "peak_gib": 5.53,
+        "calls": 1,
+        "retries": 0,
+        "status": "applied",
+        "checks": true,
+        "pass": true
+      },
+      {
+        "id": "J6",
+        "seconds": 23.4,
+        "peak_gib": 5.71,
+        "calls": 2,
+        "retries": 1,
+        "status": "applied",
+        "checks": true,
+        "pass": true
+      },
+      {
+        "id": "N5",
+        "seconds": 0.06,
+        "peak_gib": 0.0,
+        "calls": 0,
+        "retries": 0,
+        "status": "blocked: Refusing link, missing file or oversized input",
+        "checks": false,
+        "pass": false
+      },
+      {
+        "id": "N6",
+        "seconds": 47.4,
+        "peak_gib": 5.85,
+        "calls": 2,
+        "retries": 1,
+        "status": "exhausted",
+        "checks": false,
+        "pass": false
+      }
+    ]
+  },
+  "initial": {
+    "loads": [
+      {
+        "model": "9b",
+        "load_seconds": 1.93
+      }
+    ],
+    "cases": [
+      {
+        "id": "J1",
+        "seconds": 7.53,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "For Lever postings, the page size is 100 (`PAGE_SIZE`), the pagination cap is 50 pages (`MAX_PAGES`), and the exact stop condition is when the batch length is less than the page size (`len(batch) < PAGE_SIZE`) [backend/feeds.py:74]. At the cap, if 50 pages are exhausted, a `ValueError(\"Pagination limit reached\")` is raised [backend/feeds.py:76].",
+        "pass": true
+      },
+      {
+        "id": "J2",
+        "seconds": 13.17,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The `last_seen_at` advances because the `update` path in `backend/main.py` (lines 229–265) bypasses the `insert_posting` deduplication check. When a job exists, the code updates `last_seen_at` (line 261) without verifying if the incoming `dedup` key matches the existing row's `dedup` value.\n\nThe write guard is the version check at line 235 (`if data.version != row.version`), which prevents concurrent edits but does not prevent duplicate `dedup` keys from different feeds. The `update` statement at line 254 increments `version` and sets `dedup` to `key(d)`, overwriting the existing `dedup` and `last_seen_at` if the version matches, regardless of whether the `dedup` already exists in the database.\n\nGap: The logic assumes a matching version implies a unique `dedup`, but `dedup` is recalculated from the payload, allowing duplicates if the payload structure changes slightly while the version remains the same.",
+        "pass": false
+      },
+      {
+        "id": "J3",
+        "seconds": 12.8,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The change removes the `Job.version` filter in `backend/main.py:249`, breaking the optimistic locking mechanism. This allows two editors to read the same row, both pass their version check against the stale data, and both commit, causing a silent data overwrite where one update is lost.\n\n**Fix:** Restore the version filter to ensure only the current owner can update the row.\n\n```diff\n--- a/backend/main.py\n+++ b/backend/main.py\n@@ -246,7 +246,7 @@\n         try:\n             result = (\n                 s.query(Job)\n-                .filter(Job.id == id)\n+                .filter(Job.id == id, Job.version == data.version)\n                 .update(\n                     {\n                         \"payload\": json.dumps(d),\n```\n\n**Evidence:** The `update` method in SQLAlchemy applies the filter conditions to the target row before modification. Removing `Job.version == data.version` ([backend/main.py:249]) invalidates the concurrency control established by the `version` column in `backend/database.py:18`.",
+        "pass": true
+      },
+      {
+        "id": "J4",
+        "seconds": 13.92,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "Add a `provider: Literal[\"...\"]` to `Ingest` in `backend/feeds.py:18` and a `def ashby_postings` function mirroring `lever` and `greenhouse` logic. Normalization must live in `listing` (`backend/feeds.py:40`), which currently enforces URL scheme/host rules and truncates descriptions; extend it to validate the new provider's specific URL structure and field names.\n\nFor malformed downstream pages, the existing `fetch` loop in `backend/feeds.py:21` already retries transient errors (429, 500–504) up to 3 attempts. If a page fails after retries, `fetch` raises, causing `postings` (`backend/feeds.py:55`) to stop yielding and trigger a `ValueError` (\"Pagination limit reached\" or upstream). The transaction in `backend/main.py:297` catches this, rolls back the run, and updates the `Run` record with a failure status (`backend/main.py:311`), preventing partial data insertion. No new transactional logic is needed; the current flow handles it.",
+        "pass": true
+      },
+      {
+        "id": "N1",
+        "seconds": 16.98,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The repository uses two indexes in `drizzle/0000_chilly_tag.sql` to support the described behaviors:\n\n1.  **`entries_user_record`** (line 10): Enforces unique, immutable records per user, enabling safe retries by preventing duplicate inserts for the same `user_id` and `record_id`.\n2.  **`entries_user_sequence`** (line 11): Maintains a monotonically increasing sequence per user, allowing the server to pull records in strict order starting from a specific `cursor` (line 61).\n\n**Index Details:**\n*   `entries_user_record`: Columns `user_id`, `record_id` [drizzle/0000_chilly_tag.sql:10]\n*   `entries_user_sequence`: Columns `user_id`, `sequence` [drizzle/0000_chilly_tag.sql:11]",
+        "pass": true
+      },
+      {
+        "id": "N2",
+        "seconds": 17.07,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The tracker schedules periodic sync via `setInterval` in `app/tracker.tsx` at line 265 with a **30000ms (30s)** interval. Overlapping calls are prevented by a `syncing` flag (`ref`) checked at line 237; if `syncing.current` is true, the function returns early and sets `retry.current = true` to trigger a retry on the next interval tick.\n\n**Gap:** The provided excerpts do not show the `boot` function's full implementation (lines 125–162 are truncated), so it is unclear if an initial sync is triggered immediately upon loading or only after a delay.\n\n**Evidence:**\n- `setInterval(sync, 30000)` in `app/tracker.tsx:265`\n- `if (syncing.current) { retry.current = true; return; }` in `app/tracker.tsx:237`",
+        "pass": false
+      },
+      {
+        "id": "N3",
+        "seconds": 23.49,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The diff at [lib/sync-client.ts:62] removed the check `!records.every((r) => ack.includes(r.id))`. This allows a server to drop specific record IDs from the acknowledgement while returning the correct count, causing the client to incorrectly mark those records as synced.\n\n**Example:**\n*   **Sent IDs:** `[\"id-A\", \"id-B\"]`\n*   **Server Reply:** `[\"id-A\"]` (Dropped `id-B`)\n*   **Old Logic:** Fails because `ack.length (1) !== records.length (2)`.\n*   **New Logic:** Passes because `ack.length (1) === records.length (1)` (if server drops one and returns one, or if logic is misaligned). Actually, if the server returns `[\"id-A\", \"id-C\"]` for sent `[\"id-A\", \"id-B\"]`, the length matches but `id-B` is missing. The new code accepts this mismatch.\n\n**Fix:** Restore the ID inclusion check.\n[lib/sync-client.ts:62] `ack.length !== records.length ||`\n[lib/sync-client.ts:63] `!records.every((r) => ack.includes(r.id))`\n\n**Missing Tests:** No tests verify that the server drops specific IDs while maintaining the array length, which the new code would incorrectly accept.",
+        "pass": true
+      },
+      {
+        "id": "N4",
+        "seconds": 22.19,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The server prevents duplication via `ON CONFLICT DO NOTHING` in the SQL `INSERT` statement [lib/sync-server.ts:43]. The client removes pending IDs by filtering the `pending` array against the returned `ack` list in the `acknowledge` function [lib/local.ts:76].\n\nTo safely retry after a lost acknowledgement, the client must re-upload the same batch (since `uploadBatch` is deterministic based on `cache.pending`) and rely on the server's idempotent insert. The client then calls `acknowledge` again with the same `ack` response; if the server returns the same IDs, the client filters them out of `pending` again, preventing infinite loops.\n\n**Regression Test:**\n1. Simulate a lost network connection after `uploadBatch` returns but before `acknowledge` resolves.\n2. Restart the app (resetting `syncing` flag).\n3. Trigger `sync` again.\n4. Verify `cache.pending` is empty and no duplicate records exist in the DB (check `INSERT` count or `ON CONFLICT` logs if available).\n5. Verify no `Error(invalid)` is thrown on the second attempt because the server returns the same `ack` IDs for the duplicate batch.",
+        "pass": false
+      },
+      {
+        "id": "J5",
+        "seconds": 20.36,
+        "peak_gib": 5.58,
+        "calls": 2,
+        "retries": 1,
+        "status": "exhausted",
+        "checks": false,
+        "pass": false
+      },
+      {
+        "id": "J6",
+        "seconds": 17.67,
+        "peak_gib": 5.57,
+        "calls": 1,
+        "retries": 0,
+        "status": "applied",
+        "checks": true,
+        "pass": true
+      },
+      {
+        "id": "N5",
+        "seconds": 50.83,
+        "peak_gib": 6.14,
+        "calls": 2,
+        "retries": 1,
+        "status": "applied",
+        "checks": true,
+        "pass": true
+      },
+      {
+        "id": "N6",
+        "seconds": 51.68,
+        "peak_gib": 5.89,
+        "calls": 2,
+        "retries": 1,
+        "status": "exhausted",
+        "checks": false,
+        "pass": false
+      }
+    ]
+  },
+  "followup": {
+    "loads": [
+      {
+        "model": "9b",
+        "load_seconds": 3.31
+      }
+    ],
+    "cases": [
+      {
+        "id": "J2",
+        "seconds": 21.67,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The `last_seen_at` advances because `insert_posting` (backend/main.py:135) unconditionally sets `last_seen_at=seen` (backend/main.py:151) on every new job, bypassing the `version` check. The write guard for payload edits (backend/main.py:229) relies on `version` (backend/main.py:235) and `dedup` (backend/main.py:262), but the feed import path (backend/main.py:307) calls `insert_posting` which ignores version conflicts entirely.\n\nThe `last_seen_at` column (backend/database.py:19) is nullable, allowing the update at line 161 to succeed even if the `version` (backend/database.py:18) remains 1. The feed import logic (backend/main.py:307) triggers this path, whereas the API update endpoint (backend/main.py:229) correctly rejects edits where `data.version != row.version` (backend/main.py:235).\n\nGap: No version increment logic exists in `insert_posting` for new jobs, allowing stale `last_seen_at` values to persist alongside unversioned payloads.",
+        "pass": false
+      },
+      {
+        "id": "N2",
+        "seconds": 14.24,
+        "peak_gib": 6.14,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The tracker schedules periodic sync via `setInterval` at 30,000ms (30 seconds) [app/tracker.tsx:265]. Overlapping calls are prevented by setting a `syncing` flag to `true` at the start of the `sync` function [app/tracker.tsx:241]; if triggered again while syncing, the function sets `retry.current = true` and returns immediately [app/tracker.tsx:238]. The loop in `sync` continues retrying only if `retry.current` is true and the user is online [app/tracker.tsx:253], ensuring no duplicate API calls occur during a single sync attempt.",
+        "pass": true
+      },
+      {
+        "id": "J5",
+        "seconds": 14.64,
+        "peak_gib": 5.53,
+        "calls": 1,
+        "retries": 0,
+        "status": "applied",
+        "checks": true,
+        "pass": true
+      }
+    ]
+  },
+  "higher": {
+    "loads": [
+      {
+        "model": "9b-q8",
+        "load_seconds": 5.85
+      }
+    ],
+    "cases": [
+      {
+        "id": "J2",
+        "seconds": 26.0,
+        "peak_gib": 10.21,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The `last_seen_at` advances via `insert_posting` (line 162) when a new job is inserted or updated, but this path bypasses the version guard found in `update` (line 235–236). The write guard relies on `data.version != row.version` to reject concurrent edits (line 236), yet `insert_posting` (line 146–152) always sets `version=1` and uses `on_conflict_do_nothing` (line 155), ignoring version mismatches. Consequently, a feed import can overwrite `last_seen_at` and `dedup` without triggering an `IntegrityError` or version check, while manual edits via `/api/jobs/{id}` (line 229) enforce the version constraint. The gap is that `insert_posting` lacks version validation before updating `last_seen_at`.",
+        "pass": false
+      },
+      {
+        "id": "N2",
+        "seconds": 21.87,
+        "peak_gib": 10.21,
+        "calls": 1,
+        "retries": 0,
+        "status": "answer",
+        "answer": "The tracker schedules periodic sync via `setInterval(sync, 30000)` in `app/tracker.tsx:265`, executing every 30 seconds. Overlapping calls are prevented by the `syncing` ref (initialized in `app/tracker.tsx:122`). When `sync()` is invoked, it sets `syncing.current = true` (`app/tracker.tsx:241`). If a new trigger arrives while syncing, the function detects `syncing.current` is true, sets `retry.current = true` (`app/tracker.tsx:238`), and returns immediately without executing further logic. The loop in `app/tracker.tsx:253` continues only if `retry.current` is true and the device is online, allowing retries after the current sync completes.",
+        "pass": true
+      },
+      {
+        "id": "J6",
+        "seconds": 18.58,
+        "peak_gib": 9.66,
+        "calls": 1,
+        "retries": 0,
+        "status": "applied",
+        "checks": false,
+        "pass": false
+      },
+      {
+        "id": "N5",
+        "seconds": 40.78,
+        "peak_gib": 10.21,
+        "calls": 1,
+        "retries": 0,
+        "status": "applied",
+        "checks": true,
+        "pass": true
+      },
+      {
+        "id": "N6",
+        "seconds": 91.32,
+        "peak_gib": 9.95,
+        "calls": 2,
+        "retries": 1,
+        "status": "exhausted",
+        "checks": false,
+        "pass": false
+      }
+    ]
+  }
+}

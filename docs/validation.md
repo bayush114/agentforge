@@ -1,5 +1,9 @@
 # Validation and model selection
 
+## Milestone 3
+
+See the [12-case portfolio benchmark](../benchmarks/README.md) for the current controller, evaluation method and limitations. The measurements below describe the earlier release.
+
 ## Milestone 2
 
 The local benchmark used an Apple M5 with 24 GiB unified memory, macOS 27.2.1, Python 3.13.16, MLX 0.33.0, MLX LM 0.32.2 and Node 26.13.1. Each checkpoint was loaded from disk in a separate process for each task. The same two synthetic repositories, instructions, test files, greedy decoding and two-proposal limit were used. No paid service was called.

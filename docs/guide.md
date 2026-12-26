@@ -11,6 +11,10 @@ Use a repository you own and trust. Keep sensitive code, keys, personal records 
 | Try this | What happens |
 | --- | --- |
 | `/files` | List up to 30 eligible tracked files |
+| `/symbol quote` | Find declarations by name, including Java methods and SQL indexes |
+| `/deps pricing.py` | See static imports and importers, or Java and SQL symbol hints |
+| `/debug Why is an invoice charged twice?` | Ask for likely causes, a reproducer and a regression test |
+| `/design Add a durable retry queue` | Compare options, risks and a migration test against current code |
 | `/find quote(` | Search for literal text with file and line references |
 | `/explain How is the total calculated?` | Trace the relevant code |
 | `What happens for an empty order?` | Ask a read-only follow-up |
@@ -22,7 +26,26 @@ Use a repository you own and trust. Keep sensitive code, keys, personal records 
 
 Chat keeps excerpts of the last two read-only exchanges in memory. Edits and undo clear them. Learning prompts are separate. Files are rediscovered on each request. Standalone learning works outside a checkout with `forge learn --task "Compare queues and streams"`.
 
-The context label shows what the model actually received. Review covers at most four existing tracked files with up to 3,500 characters of diff each. New untracked files, deleted files, renamed paths and some large files can be absent. A clean tree triggers a source review. Validate any findings against the source.
+The context label shows what the model actually received. Review covers at most three existing tracked files with up to 1,800 characters of diff each. New untracked files, deleted files, renamed paths and some large files can be absent. A clean tree triggers a source review. Validate any findings against the source.
+
+Look for **Source lines checked locally**. These are lines the agent actually saw. Check their meaning yourself. A warning indicates missing or out-of-context references. Ask a narrower question with the exact method, path or column name. Java, SQL and TSX are available for reading only. Try `/learn Explain composite indexes with a small example` for standalone tutoring.
+
+### Remember a project
+
+Memory starts off. In chat, try
+
+```text
+/memory on
+/note Store all prices as integer cents
+/design Where should rounding happen?
+/checkpoint Check the invoice boundary tests
+```
+
+Confirm the displayed task and next step only if safe to store. Next time, open the same checkout and type `/resume`, then ask a follow-up. A changed HEAD blocks resume. Review `/memory show` and ask a new question. Edits always require a fresh task and approvals.
+
+- `/memory off` stops using notes, keeps saved data and clears the discussion. `/clear` clears the discussion alone.
+- `/forget` asks before deleting this checkout's memory. It leaves run journals intact.
+- Files under `~/.agentforge/projects` are private plaintext. Save only short, non-sensitive notes. There is no automatic transcript, code or tool history in project memory. Backups and journals are separate. Moving a checkout can leave a disconnected memory file. Keep one session open per project.
 
 ## 3. Make a change
 
@@ -46,6 +69,8 @@ forge run ~/code/shop --task "Fix carton rounding and threshold equality" \
   --suite pytest --attempts 2
 ```
 
+Add `--regression test_returns.py` for an existing second suite. The controller runs it in a fresh sandbox after a passing primary check. A failure blocks application and uses the remaining proposal budget. Large inputs can show a shortened view to the model. Tests still receive the entire selected snapshot.
+
 Use `--context relative/path.py` for additional read-only code. For TypeScript, choose `--suite node` and include `*.test.ts` or `*.spec.ts` tests using `node:test`. Ordinary `unittest` modules can use `--suite unittest`. Discovery defaults to pytest for Python. The budget must be between one and three.
 
 ## 4. Inspect or undo
@@ -61,8 +86,8 @@ Use the actual printed ID in `/undo run-abcd1234` or `forge undo ~/code/shop --r
 
 ## Troubleshooting
 
-- **No model cached.** Run `forge download` online once. Use `forge download --model 7b` or `--model 14b` for alternatives, then `/model 7b`, `/model 9b` or `/model 14b`. There is no cloud fallback.
-- **No related tests or too much context.** Narrow the task or use explicit inputs. Choose at most 12 files totaling 20,000 bytes. Include transitive imports and package initializers when needed.
+- **No model cached.** Run `forge download` online once. Use `forge download --model 7b` or `--model 14b` or `--model 9b-q8` for alternatives, then `/model 7b`, `/model 9b` or `/model 14b`. There is no cloud fallback.
+- **No related tests or too much context.** Narrow the task or use explicit inputs. Choose at most 32 files totaling 512,000 bytes, with at most 256,000 bytes per explicit file. Discovery skips files over 128,000 bytes. A dense prompt can still exceed 8,192 tokens. Include transitive imports and package initializers when needed.
 - **Selected file has changes.** Review the existing work. Use another clean checkout for repairs if you need to keep working changes. Read-only modes still work.
 - **Import or compile errors.** Only the selected files and fixed test dependencies are available. The TypeScript runner targets Node ESM with explicit relative extensions. pytest disables project conftest and plugin autoloading.
 - **Tests pass but the result looks wrong.** Decline the write. Add a regression test to the project and retry from a clean revision. The agent can only verify what the selected checks exercise.
