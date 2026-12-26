@@ -29,6 +29,10 @@ The third row combines the first M3 pass with **three targeted reruns** after in
 | N5 | Repair UTF-8 upload capacity | Blocked | Pass | | 30,108 input bytes. M3 used 4,814 excerpt characters, rejected one proposal, then passed visible and hidden tests. |
 | N6 | Repair progression and repeat logic in two TS modules | Fail | Fail | | Both exhausted the two-proposal limit. M3 rejected one response and the next candidate failed its checks. |
 
+## Additional design check
+
+Outside the scored set, a synthetic Java writer inserted into a table with a plain `CREATE INDEX` over account and external ID. The first design answer incorrectly claimed that the index prevented duplicates. After adding a declaration check to `/design`, the same local model correctly identified the non-unique index and the race in a pre-insert check. The terminal verified the SQL line and Java insert line against its excerpts. This single retest is separate from the 12 tasks and does not establish general SQL correctness.
+
 ## Precision comparison
 
 The optional [8-bit MLX checkpoint](https://huggingface.co/mlx-community/Qwen3.5-9B-8bit) uses the same 9B model at higher precision. Both variants used the same five tasks and matching prompt paths. The four-bit column uses the latest observations above.

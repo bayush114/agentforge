@@ -125,6 +125,29 @@ class Understanding(Project):
         self.assertNotIn("200: ", last)
         self.assertIn("Unverified", self.out.getvalue())
 
+    def test_design_distinguishes_lookup_and_unique_declarations(self):
+        initialize(
+            self.root,
+            {
+                "migration.sql": """CREATE INDEX order_lookup ON orders(id);
+create unique index if not exists "by_account" on orders(account,id);
+-- CREATE UNIQUE INDEX fake ON orders(id);
+"""
+            },
+        )
+        model = Mock(revision="local")
+        model.generate.return_value = "[migration.sql:1]"
+        session.answer(
+            self.root, "design", "Can we retry orders?", model, self.root / "logs"
+        )
+        evidence = model.generate.call_args.args[0]["trace_points"]
+        self.assertEqual(len(evidence), 2)
+        self.assertIn(
+            "[migration.sql:1] order_lookup is a plain non-unique index", evidence[0]
+        )
+        self.assertIn('"by_account" declares UNIQUE', evidence[1])
+        self.assertIn("permits duplicates", self.out.getvalue())
+
     def test_question_flags_unsupported_citation(self):
         initialize(self.root, {"main.py": "def checkout(): return 42\n"})
         model = Mock(revision="local")

@@ -209,6 +209,30 @@ def search(files, query, links, symbols, changes=None, limit=11500):
     return result
 
 
+INDEX = re.compile(
+    r"^\s*CREATE\s+(?P<unique>UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"
+    r"(?P<index>[\x60\"\[]?\w+[\x60\"\]]?)\s+ON\s+",
+    re.IGNORECASE,
+)
+
+
+def index_evidence(excerpts):
+    """Classify visible, single-line index declarations, never infer the deployed schema."""
+    for path, text in excerpts.items():
+        if not path.endswith(".sql"):
+            continue
+        for row in text.splitlines():
+            number, _, code = row.partition(": ")
+            declaration = INDEX.match(code)
+            if not number.isdigit() or not declaration:
+                continue
+            if declaration["unique"]:
+                fact = "declares UNIQUE. Check its columns and any predicate."
+            else:
+                fact = "is a plain non-unique index. It permits duplicates by itself."
+            yield f"[{path}:{number}] {declaration['index']} {fact}"
+
+
 def trace_points(query, excerpts):
     """Highlight literal identifiers and control flow in already visible code."""
     exact = {t for t in IDENT.findall(query) if "_" in t or re.search("[a-z][A-Z]", t)}

@@ -11,7 +11,7 @@ from .discovery import Catalog
 from .engine import Journal, display, execute
 from .memory import Memory
 from .model import MODELS, LocalCoder, PromptOverflow
-from .retrieval import citations, trace_points
+from .retrieval import citations, index_evidence, trace_points
 
 HELP = """
   Ask a question, or use one of these commands
@@ -100,6 +100,13 @@ Clearly identify gaps in the supplied excerpts."""
                 instruction += " Trace the exact read and write sites and the control flow between them. Check loop conditions before attributing behavior to a different caller."
                 print("Relevant source lines")
                 display("\n".join(markers))
+        if mode == "design":
+            indexes = list(islice(index_evidence(files), 8))
+            if indexes:
+                request["trace_points"] = indexes
+                instruction += " Respect the supplied index classifications. Check for other explicit constraints. Distinguish a proposed constraint from an existing one. Compare simultaneous requests step by step."
+                print("Index declarations in excerpts")
+                display("\n".join(indexes))
         if mode == "plan":
             signatures = [
                 f"{name} {line[:240]}"
