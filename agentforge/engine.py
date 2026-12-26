@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from . import workspace
-from .diagnostics import ensure_visible, focus
+from .diagnostics import ensure_visible, expression_hints, focus
 from .model import REVISION, PromptOverflow
 from .runner import run_tests
 
@@ -114,6 +114,10 @@ def rejection_feedback(raw, visible, error):
             continue
         count = sum(chunk.count(old) for chunk in visible[name].split("…\n"))
         hints.append(f"{name}: {count} exact visible matches for {old[:100]!r}")
+        if name.endswith(".ts") and count != 1:
+            literals = expression_hints({name: visible[name]}).get(name, [])
+            if literals:
+                hints.append("Available exact fragments: " + json.dumps(literals[:3]))
     if not hints:
         return reason
     return (

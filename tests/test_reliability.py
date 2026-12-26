@@ -118,6 +118,16 @@ class WriteEvidence(unittest.TestCase):
         for name, items in hints.items():
             self.assertTrue(all(sources[name].count(item) == 1 for item in items))
 
+    def test_only_invalid_anchor_gets_expression_suggestions(self):
+        shown = {"app.ts": "const price=allow?current:base;\n"}
+
+        def explain(old):
+            raw = json.dumps({"edits": [{"path": "app.ts", "old": old}]})
+            return rejection_feedback(raw, shown, ValueError("bad batch"))
+
+        self.assertIn("allow?current:base", explain("allow ? current : base"))
+        self.assertNotIn("Available exact fragments", explain("current"))
+
     def test_gap_boundaries_leave_patch_content_intact(self):
         patch = "\nWorking diff:\n+25: test\n-4: before\n"
         text = show_gaps("1: a\n2: b\n8: c\n" + patch)
