@@ -209,6 +209,18 @@ class Native(unittest.TestCase):
             directory = Path(tmp).resolve()
             marker = directory / "blocked.txt"
             marker.write_text("synthetic")
+            blob = (
+                directory
+                / "blobs"
+                / "3a"
+                / "3acb9f38a41e3f05344c3255f717897c11421fbb6e5f97124ee1da869f15ad95"
+            )
+            blob.parent.mkdir(parents=True)
+            blob.write_text("allowed")
+            other = blob.with_name("unrelated")
+            other.write_text("must not read")
+            link = directory / "snapshot"
+            link.symlink_to(blob)
             runtime = Path(sys.base_prefix).resolve()
             python = Path(sys.executable).resolve()
             args = ["/usr/bin/sandbox-exec"]
@@ -216,6 +228,7 @@ class Native(unittest.TestCase):
             for k, v in {
                 "CODE": ROOT / "pilot",
                 "ENV": runtime,
+                "HUB": directory,
                 "WEIGHTS9": runtime,
                 "WEIGHTS7": runtime,
                 "PYTHON": python,
@@ -223,7 +236,8 @@ class Native(unittest.TestCase):
                 args.extend(["-D", f"{k}={v}"])
             script = """import errno,sys,socket,os
 assert socket.socket().connect_ex(('127.0.0.1',9)) in (errno.EPERM,errno.EACCES)
-for action in (lambda:open(sys.argv[1]).read(),lambda:open(sys.argv[1],'w'),os.fork):
+assert open(sys.argv[2]).read()=="allowed"
+for action in (lambda:open(sys.argv[1]).read(),lambda:open(sys.argv[3]).read(),lambda:open(sys.argv[1],'w'),os.fork):
     try:action()
     except PermissionError:continue
     raise RuntimeError('unexpected permission')"""
@@ -237,6 +251,8 @@ for action in (lambda:open(sys.argv[1]).read(),lambda:open(sys.argv[1],'w'),os.f
                     "-c",
                     script,
                     str(marker),
+                    str(link),
+                    str(other),
                 ],
                 cwd=ROOT / "pilot",
                 check=True,

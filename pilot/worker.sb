@@ -9,6 +9,12 @@
   (subpath "/dev") (subpath "/Library/Preferences")
   (subpath (param "CODE")) (subpath (param "ENV"))
   (subpath (param "WEIGHTS9")) (subpath (param "WEIGHTS7")))
+; Shared Hub storage for the two pinned revisions. Never grant the entire blob cache.
+(allow file-read-data
+  (literal (string-append (param "HUB") "/blobs/3a/3acb9f38a41e3f05344c3255f717897c11421fbb6e5f97124ee1da869f15ad95"))
+  (literal (string-append (param "HUB") "/blobs/e6/e6f7e2e79e5580f4610b07cccd10b7da2284d09f0d25afd20d5c795d9366d69f"))
+  (literal (string-append (param "HUB") "/blobs/c2/c2f5a2a342830b0c1b0fc987b6347ce39f5dc3057c0ceb9ff4dc6b38662137d9"))
+  (literal (string-append (param "HUB") "/blobs/45/458bcbf483ed805b4297af928f717e64bd00c633a07be5fae5717cacbd48e2ef")))
 (deny process-fork)
 (deny process-exec)
 (allow process-exec (literal (param "PYTHON")) (literal "/Library/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python"))

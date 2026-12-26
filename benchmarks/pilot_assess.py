@@ -32,6 +32,7 @@ def evaluate(key):
         "CODE": code,
         "ENV": env,
         "PYTHON": python.resolve(),
+        "HUB": hub,
         "WEIGHTS9": hub / "models--mlx-community--Qwen3.5-9B-4bit",
         "WEIGHTS7": hub / "models--mlx-community--Qwen2.5-Coder-7B-Instruct-4bit",
     }.items():

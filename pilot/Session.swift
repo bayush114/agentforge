@@ -224,6 +224,7 @@ func pressureOK() -> Bool {
     proc.arguments = [
       "-D", "CODE=" + resources.path, "-D", "ENV=" + env.path,
       "-D", "PYTHON=" + py.resolvingSymlinksInPath().path,
+      "-D", "HUB=" + hub.path,
       "-D", "WEIGHTS9=" + hub.path + "/models--mlx-community--Qwen3.5-9B-4bit",
       "-D", "WEIGHTS7=" + hub.path + "/models--mlx-community--Qwen2.5-Coder-7B-Instruct-4bit",
       "-f", resources.path + "/pilot/worker.sb", py.path, "-BIu",
