@@ -329,6 +329,14 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       chats[i].turns[j].answer += delta
     }
     if r["done"] != nil {
+      if let format = r["format"] as? String {
+        switch format {
+        case "valid": chats[i].turns[j].note += " · JSON format checked"
+        case "normalized": chats[i].turns[j].note += " · JSON format repaired"
+        case "invalid": chats[i].turns[j].note += " · Requested JSON did not match"
+        default: break
+        }
+      }
       let limited = r["limit"] as? Bool == true
       chats[i].turns[j].complete = !limited && firstVisible != nil
       if limited { notice = "Generation limit reached. Ask for a shorter answer." }

@@ -11,6 +11,8 @@ from typing import Protocol
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agentforge.model import MODELS, LocalCoder
 from pilot.checks import inspect_request
+from pilot.grounding import GUIDANCE, witness
+from pilot.structured import contract, normalize
 
 ROLES = {
     "Debug": (
@@ -199,7 +201,9 @@ def can_use_short_prompt(req):
     )
 
 
-def prepare(req, role, encode, *, budget_tokens=8192, direct=False):
+def prepare(
+    req, role, encode, *, budget_tokens=8192, direct=False, guidance="", receipt=None
+):
     task = safe_text(req["question"])
     doc = req.get("document", "")
     history = req.get("history", [])
@@ -207,6 +211,8 @@ def prepare(req, role, encode, *, budget_tokens=8192, direct=False):
     system = BASE + " " + ROLES[role][1]
     if direct and can_use_short_prompt(req):
         system = PLAIN
+    if guidance:
+        system += "\n" + guidance
     if style:
         system += "\nOptional presentation preference only: " + style
     for budget in [9000, 4800, 2000, 800] if doc else [0]:
@@ -218,6 +224,11 @@ def prepare(req, role, encode, *, budget_tokens=8192, direct=False):
             if snippet
             else ""
         ) + task
+        if receipt:
+            user += (
+                "\n\nLocal observation from the supplied example only:\n"
+                + safe_text(receipt.render())
+            )
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -315,7 +326,11 @@ def main(factory=provider_for):
                 and req.get("role", "Auto") == "Auto"
                 and not req.get("style")
             )
-            check = inspect_request(req) if automatic else None
+            spec = contract(req["question"])
+            receipt = witness(req)
+            check = (
+                inspect_request(req) if automatic and not spec and not receipt else None
+            )
             if check:
                 emit(role="Local check", model=check.method, checked=True)
                 emit(delta=check.render())
@@ -331,25 +346,57 @@ def main(factory=provider_for):
             if not provider:
                 provider = factory(key)
                 active = key
+            guidance = (
+                GUIDANCE
+                if key == PREFERRED
+                and (role != "General" or req.get("document") or receipt or spec)
+                else ""
+            )
+            if spec:
+                guidance += "\n" + spec.instruction()
             tokens, note = prepare(
                 req,
                 role,
                 provider.encode,
                 budget_tokens=min(8192, getattr(provider, "max_input", 8192)),
                 direct=direct,
+                guidance=guidance,
+                receipt=receipt,
             )
+            if receipt:
+                note = " · ".join(
+                    filter(None, (note, "Local example checked · " + receipt.method))
+                )
+            if spec:
+                note = " · ".join(filter(None, (note, "Checking requested JSON")))
             emit(ready=True, note=note, prompt=len(tokens))
             start = time.monotonic()
             count = 0
             reason = None
+            buffered = []
             for piece, reason, count in provider.stream(tokens):
                 if piece:
-                    emit(delta=piece)
+                    if spec:
+                        buffered.append(piece)
+                    else:
+                        emit(delta=piece)
+            format_status = {}
+            if spec:
+                answer = "".join(buffered)
+                answer, status = (
+                    normalize(answer, spec)
+                    if reason == "stop"
+                    else (answer, "incomplete")
+                )
+                if answer:
+                    emit(delta=answer)
+                format_status = {"format": status}
             emit(
                 done=True,
                 count=count,
                 seconds=round(time.monotonic() - start, 2),
                 limit=reason == "length",
+                **format_status,
             )
         except ValueError as exc:
             msg = str(exc)

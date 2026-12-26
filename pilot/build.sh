@@ -14,7 +14,7 @@ flags=()
 id=personal.agentforge.desktop
 if [[ "${2:-}" == "--smoke" ]]; then flags=(-D SMOKE pilot/Smoke.swift); id=personal.agentforge.smoke; fi
 swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" pilot/App.swift pilot/Session.swift ${flags[@]+"${flags[@]}"} -o "$out/MacOS/AgentForge"
-cp pilot/worker.py pilot/checks.py pilot/native.py pilot/worker.sb "$out/Resources/pilot"
+cp pilot/{worker,checks,native,structured,grounding}.py pilot/worker.sb "$out/Resources/pilot"
 cp agentforge/{__init__,model,evidence,retrieval}.py "$out/Resources/agentforge"
 swift pilot/Icon.swift "$work/mark.png"
 icons="$work/mark.iconset"
@@ -33,8 +33,8 @@ cat > "$out/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>AgentForge</string>
 <key>CFBundleIconFile</key><string>mark</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.1.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>2.2.0</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
