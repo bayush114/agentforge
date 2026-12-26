@@ -172,6 +172,7 @@ def run_tests(files, tests, timeout=15, *, suite="unittest"):
                 "--rewriteRelativeImportExtensions",
                 "--noEmitOnError",
                 "--strict",
+                "--noUnusedParameters",
                 "--skipLibCheck",
                 "--lib",
                 "es2022",

@@ -4,6 +4,28 @@ import re
 
 from .retrieval import IDENT, symbol_map, terms
 
+EXPRESSION = re.compile(
+    r"\b[\w$]+(?:\.[\w$]+)*\.(?:filter|some|every|find|includes|has)\([^()\n]{1,76}\)"
+    r"|\b[\w$.]+(?:&&[\w$.]+)*\?[\w$.]+:[\w$.]+"
+    r"|\b[\w$.]+\.localeCompare\([\w$.]+\)"
+)
+
+
+def expression_hints(editable):
+    """Suggest literal anchors only. The full original must still pass normal checks."""
+    hints = {}
+    for name, code in editable.items():
+        tokens = []
+        for match in EXPRESSION.finditer(code):
+            fragment = match.group()
+            if len(fragment) <= 96 and code.count(fragment) == 1:
+                tokens.append(fragment)
+            if len(tokens) == 5:
+                break
+        if tokens:
+            hints[name] = tokens
+    return hints
+
 
 def trace(files, tests, diagnostic):
     """Use only observed locations, test frames and declared names, never tool output as a path."""

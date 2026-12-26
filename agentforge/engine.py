@@ -84,8 +84,44 @@ def edits(raw, editable):
         payload = json.dumps(
             {"plan": data["plan"], "old": edit["old"], "new": edit["new"]}
         )
-        _, changes[name] = proposal(payload, editable[name], name.endswith(".py"))
+        try:
+            _, changes[name] = proposal(payload, editable[name], name.endswith(".py"))
+        except ValueError as exc:
+            raise ValueError(f"{name}: {exc}") from exc
     return data["plan"], changes
+
+
+def rejection_feedback(raw, visible, error):
+    """Identify bad anchors without matching fuzzily or revealing omitted source."""
+    reason = f"Invalid response: {str(error)[:180]}. Try a smaller exact edit."
+    try:
+        obj = decode(raw)
+    except (ValueError, RecursionError):
+        return reason
+    if not isinstance(obj, dict) or not isinstance(obj.get("edits"), list):
+        return reason
+    hints = []
+    for edit in obj["edits"][:5]:
+        if not isinstance(edit, dict):
+            continue
+        name, old = edit.get("path"), edit.get("old")
+        if (
+            not isinstance(name, str)
+            or name not in visible
+            or not isinstance(old, str)
+            or not old
+        ):
+            continue
+        count = sum(chunk.count(old) for chunk in visible[name].split("…\n"))
+        hints.append(f"{name}: {count} exact visible matches for {old[:100]!r}")
+    if not hints:
+        return reason
+    return (
+        reason
+        + " "
+        + " | ".join(hints)
+        + " No changes applied. Supply the complete corrected batch against the originals."
+    )
 
 
 def display(value):
@@ -224,9 +260,7 @@ def execute(
             except (ValueError, SyntaxError, RecursionError) as exc:
                 log("rejected", attempt=attempt, reason=type(exc).__name__)
                 print("Rejected:", type(exc).__name__)
-                request["feedback"] = (
-                    f"Invalid response: {str(exc)[:180]}. Try a smaller exact edit."
-                )
+                request["feedback"] = rejection_feedback(raw, visible, exc)
                 continue
             patch = "".join(workspace.diff(n, files[n], s) for n, s in changes.items())
             identity = tuple(sorted(changes.items()))

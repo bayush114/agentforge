@@ -3,6 +3,9 @@
 import json
 import os
 
+from .diagnostics import expression_hints
+from .evidence import show_gaps
+
 DEFAULT = "9b"
 MODELS = {
     "9b-q8": [
@@ -78,6 +81,41 @@ Use original file text even on retry. Address feedback and avoid repeating faile
         content = json.dumps(request, ensure_ascii=False)
         if request.get("observed_symbols"):
             system += " Use the observed function locations to trace failed assertions back to the responsible code. Keep other behavior intact."
+        if len(request.get("editable", {})) > 1 and any(
+            n.endswith(".ts") for n in request["editable"]
+        ):
+            system += """
+Use the code exactly as printed. Match the smallest unique expression in each responsible file.
+For dense TypeScript prefer a single predicate or conditional operand. Do not pretty-print old text.
+Trace both caller and callee, including boolean flags, before proposing the complete batch.
+Preserve both sides of conditional behavior. When tightening a conditional, combine the existing condition with the required guard. Do not replace the whole feature with a constant or ignore an argument. TypeScript rejects unused parameters."""
+            sections = [
+                f"Editable {n}\n{code}" for n, code in request["editable"].items()
+            ]
+            sections.extend(
+                f"Read only {n}\n{code}" for n, code in request["read_only"].items()
+            )
+            details = {
+                k: v
+                for k, v in request.items()
+                if k not in ("task", "editable", "read_only")
+            }
+            sections.append(json.dumps(details, ensure_ascii=False))
+            hints = expression_hints(request["editable"])
+            if hints:
+                sections.append(
+                    "Exact candidate substrings for old, grouped by file:\n"
+                    + json.dumps(hints)
+                )
+            sections.append("Task: " + request["task"])
+            paths = [n for n in request["editable"] if n in request["task"]]
+            if len(paths) > 1:
+                sections.append(
+                    "Check each requested module: "
+                    + ", ".join(paths)
+                    + ". Include all required fixes together. Prefer old and new under 100 characters each. Return one short JSON object."
+                )
+            content = "\n\n".join(sections)
         if instruction:
             system = instruction
             if request.get("excerpts"):
@@ -88,7 +126,8 @@ Use original file text even on retry. Address feedback and avoid repeating faile
                 }
                 parts = [json.dumps(notes, ensure_ascii=False)]
                 parts.extend(
-                    f"File {n}\n{code}" for n, code in request["excerpts"].items()
+                    f"File {n}\n{show_gaps(code)}"
+                    for n, code in request["excerpts"].items()
                 )
                 if request.get("trace_points"):
                     parts.append(
