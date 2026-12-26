@@ -111,6 +111,7 @@ class Catalog:
             raise ValueError("Select a repository root")
         self.files = {}
         self.truncated = False
+        self.filtered = 0
         remaining = 12_000_000
         paths = git(self.root, "ls-files", "--stage", "-z").split(b"\0")
         if query:
@@ -126,10 +127,12 @@ class Catalog:
             name = row.split(b"\t", 1)[1].decode(errors="replace")
             if (
                 not (SAFE.fullmatch(name) or DOC.fullmatch(name))
-                or PRIVATE.search(name)
                 or EXCLUDE.intersection(Path(name).parts)
                 or name.endswith(".d.ts")
             ):
+                continue
+            if PRIVATE.search(name):
+                self.filtered += 1
                 continue
             path = self.root / name
             try:
@@ -144,7 +147,10 @@ class Catalog:
                 code = data.decode()
             except (OSError, UnicodeError, RuntimeError):
                 continue
-            if "\0" in code or PRIVATE.search(code):
+            if PRIVATE.search(code):
+                self.filtered += 1
+                continue
+            if "\0" in code:
                 continue
             if len(data) > remaining or len(self.files) >= 1500:
                 self.truncated = True
@@ -158,6 +164,12 @@ class Catalog:
 
         self.symbols = symbol_map(self.files)
         self.references = crosslinks(self.files, self.symbols)
+
+    def limitations(self):
+        if self.filtered:
+            yield f"Privacy filter omitted {self.filtered} candidate files. Matches can include harmless references."
+        if self.truncated:
+            yield "Index limited by size."
 
     def definitions(self, query):
         for name, places in sorted(self.symbols.items()):
