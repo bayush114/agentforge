@@ -1,0 +1,290 @@
+{
+  "host": "Apple M5, 24 GB, macOS 27.2.1",
+  "engine": "Python 3.13.16, mlx 0.33.0, mlx-lm 0.32.2, transformers 5.27.1",
+  "batches": [
+    {
+      "meta": {
+        "model": "9b",
+        "revision": "8b2b98c00a6b4d291155e4890773ca8f769aee53",
+        "load_s": 4.935
+      },
+      "median_s": 5.079,
+      "rows": [
+        {
+          "case": "D1",
+          "seconds": 3.699,
+          "cpu_s": 1.508,
+          "mlx_gib": 5.051,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "passed",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D2",
+          "seconds": 2.496,
+          "cpu_s": 0.342,
+          "mlx_gib": 5.063,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "passed",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D3",
+          "seconds": 2.598,
+          "cpu_s": 0.338,
+          "mlx_gib": 5.052,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D4",
+          "seconds": 6.459,
+          "cpu_s": 0.837,
+          "mlx_gib": 5.056,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D5",
+          "seconds": 2.751,
+          "cpu_s": 0.356,
+          "mlx_gib": 5.114,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D6",
+          "seconds": 9.792,
+          "cpu_s": 0.461,
+          "mlx_gib": 6.136,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "C1",
+          "seconds": 10.027,
+          "cpu_s": 3.02,
+          "mlx_gib": 5.27,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "visible failed",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "C2",
+          "seconds": 11.616,
+          "cpu_s": 3.697,
+          "mlx_gib": 5.29,
+          "maxrss_gib": 3.647,
+          "pressure": 1,
+          "outcome": "rejected",
+          "swap_delta_mib": 0.0
+        }
+      ]
+    },
+    {
+      "meta": {
+        "model": "7b",
+        "revision": "019cc73c45c770444708a6dd8690c66243cc5c80",
+        "load_s": 2.45
+      },
+      "median_s": 3.7965,
+      "rows": [
+        {
+          "case": "D1",
+          "seconds": 2.27,
+          "cpu_s": 0.369,
+          "mlx_gib": 4.208,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "passed",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D2",
+          "seconds": 6.065,
+          "cpu_s": 1.213,
+          "mlx_gib": 4.216,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D3",
+          "seconds": 2.279,
+          "cpu_s": 0.26,
+          "mlx_gib": 4.208,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D4",
+          "seconds": 2.16,
+          "cpu_s": 0.243,
+          "mlx_gib": 4.212,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D5",
+          "seconds": 2.214,
+          "cpu_s": 0.25,
+          "mlx_gib": 4.253,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "D6",
+          "seconds": 9.36,
+          "cpu_s": 0.35,
+          "mlx_gib": 4.832,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "incorrect",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "C1",
+          "seconds": 5.314,
+          "cpu_s": 1.413,
+          "mlx_gib": 4.347,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "passed",
+          "swap_delta_mib": 0.0
+        },
+        {
+          "case": "C2",
+          "seconds": 8.71,
+          "cpu_s": 1.612,
+          "mlx_gib": 4.398,
+          "maxrss_gib": 4.238,
+          "pressure": 1,
+          "outcome": "rejected",
+          "swap_delta_mib": 0.0
+        }
+      ]
+    }
+  ],
+  "admission_stop": {
+    "model": "14b",
+    "revision": "29efdbab55a161237ab1e432a3abaf6c7ae2b477",
+    "load_s": 5.455,
+    "reason": "pressure guard before first generation"
+  },
+  "modes_9b": [
+    {
+      "case": "T1",
+      "mode": "direct",
+      "first_visible_s": 0.553,
+      "elapsed_s": 1.534,
+      "generation_tokens": 21,
+      "tokens_s": 21.93,
+      "peak_gib": 5.072,
+      "stop": "stop",
+      "pressure": 1,
+      "outcome": "incorrect"
+    },
+    {
+      "case": "T1",
+      "mode": "deliberate",
+      "first_visible_s": null,
+      "elapsed_s": 52.118,
+      "generation_tokens": 1024,
+      "tokens_s": 19.81,
+      "peak_gib": 5.068,
+      "stop": "length",
+      "pressure": 1,
+      "outcome": "no answer"
+    },
+    {
+      "case": "T2",
+      "mode": "deliberate",
+      "first_visible_s": null,
+      "elapsed_s": 51.301,
+      "generation_tokens": 1024,
+      "tokens_s": 20.09,
+      "peak_gib": 5.045,
+      "stop": "length",
+      "pressure": 1,
+      "outcome": "no answer"
+    },
+    {
+      "case": "T2",
+      "mode": "direct",
+      "first_visible_s": 0.31,
+      "elapsed_s": 1.743,
+      "generation_tokens": 29,
+      "tokens_s": 20.56,
+      "peak_gib": 5.05,
+      "stop": "stop",
+      "pressure": 1,
+      "outcome": "incorrect"
+    },
+    {
+      "case": "T3",
+      "mode": "direct",
+      "first_visible_s": 0.391,
+      "elapsed_s": 2.079,
+      "generation_tokens": 35,
+      "tokens_s": 21.0,
+      "peak_gib": 5.078,
+      "stop": "stop",
+      "pressure": 1,
+      "outcome": "incorrect"
+    },
+    {
+      "case": "T3",
+      "mode": "deliberate",
+      "first_visible_s": null,
+      "elapsed_s": 52.092,
+      "generation_tokens": 1024,
+      "tokens_s": 19.82,
+      "peak_gib": 5.073,
+      "stop": "length",
+      "pressure": 1,
+      "outcome": "no answer"
+    },
+    {
+      "case": "T4",
+      "mode": "deliberate",
+      "first_visible_s": null,
+      "elapsed_s": 53.35,
+      "generation_tokens": 1024,
+      "tokens_s": 19.35,
+      "peak_gib": 5.136,
+      "stop": "length",
+      "pressure": 1,
+      "outcome": "no answer"
+    },
+    {
+      "case": "T4",
+      "mode": "direct",
+      "first_visible_s": 0.548,
+      "elapsed_s": 1.882,
+      "generation_tokens": 22,
+      "tokens_s": 16.8,
+      "peak_gib": 5.14,
+      "stop": "stop",
+      "pressure": 1,
+      "outcome": "passed"
+    }
+  ]
+}

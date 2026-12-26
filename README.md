@@ -18,7 +18,7 @@ forge › /edit Fix partial carton rounding and include equality at the free shi
 
 The agent selects relevant sources and tests. You approve the baseline test run, each proposed patch before testing, and the final write. It leaves a verified diff if you decline the write.
 
-[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [v1 reliability results](benchmarks/reliability.md) · [Portfolio benchmark](benchmarks/README.md) · [Earlier validation](docs/validation.md)
+[Beginner guide](docs/guide.md) · [Architecture and safety](docs/architecture.md) · [v1 reliability results](benchmarks/reliability.md) · [Portfolio benchmark](benchmarks/README.md) · [Earlier validation](docs/validation.md) · [Desktop inference study](docs/desktop-study.md)
 
 ## Install
 
