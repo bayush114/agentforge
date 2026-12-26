@@ -141,6 +141,8 @@ def invoke(work, cmd, timeout, marker):
             .replace(str(BASE), "<tools>")
         )
         ok = code == 0 and re.search(marker, detail)
+        if not ok and not detail.strip():
+            detail=f"Sandbox process exited with status {code} and no test report"
         return Result("passed" if ok else "failed", detail)
 
 
@@ -171,6 +173,8 @@ def run_tests(files, tests, timeout=15, *, suite="unittest"):
                 "--noEmitOnError",
                 "--strict",
                 "--skipLibCheck",
+                "--lib",
+                "es2022",
                 "--target",
                 "es2022",
                 "--module",
