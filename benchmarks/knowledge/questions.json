@@ -1,0 +1,58 @@
+[
+  {
+    "id": "index",
+    "question": "A PostgreSQL 18 deploy runner wraps every migration in BEGIN and COMMIT. Can I put CREATE INDEX CONCURRENTLY in that migration? If building an index fails while production is writing, what should I inspect before retrying? Give the operational caveat. ",
+    "rubric": "Explain transaction block incompatibility and a separate migration step. Identify invalid catalog entry after failed build. Writes can continue but waiting or contention remains.",
+    "source": "pg-index",
+    "live": true
+  },
+  {
+    "id": "snapshot",
+    "question": "In SQLite WAL mode a worker opens a read transaction, a separate connection commits a write, and now the reader gets SQLITE_BUSY_SNAPSHOT when upgrading to write. Can it retry the statement inside that transaction? What recovery and prevention would be appropriate?",
+    "rubric": "End old snapshot and begin new transaction. BEGIN IMMEDIATE can avoid upgrade if it succeeds. One writer at a time.",
+    "source": "sqlite-wal",
+    "live": true
+  },
+  {
+    "id": "deadline",
+    "question": "On Python 3.13 an asyncio.wait_for command is set to 450 ms but returns after 800 ms when cleanup runs. Is that necessarily a timer bug? Give the reason and one robust operational mitigation.",
+    "rubric": "Timeout cancels inner task and waits for cancellation completion. Wall time can exceed deadline. Bound cleanup or I/O and instrument cancellation latency, do not assume cancellation kills blocking work.",
+    "source": "py-time",
+    "live": true
+  },
+  {
+    "id": "etag",
+    "question": "My HTTP document update sends an If-Match using the weak tag W/\\\"v17\\\" from cache. How does the server compare it, and what should a client do after the precondition rejects the mutation?",
+    "rubric": "Uses strong comparison; weak ETag does not match even opaque tag same. Ordinary 412 with mutation avoided. Reload representation/version and resolve before resubmitting.",
+    "source": "http-precond",
+    "live": true
+  },
+  {
+    "id": "optional",
+    "question": "In TypeScript with exactOptionalPropertyTypes enabled, interface Settings { tag?: string }. Why does setting tag to undefined error while omitting tag works? Does this check JSON input from another process?",
+    "rubric": "Optional absent differs from present undefined and undefined would need explicit union. Compile-time flag does not validate JSON at runtime.",
+    "source": "ts-optional",
+    "live": true
+  },
+  {
+    "id": "executor",
+    "question": "Find notes on a bounded Java Executor whose workers all call CompletableFuture.join on dependent work queued to that same executor. What's the relevant API and concurrency risk?",
+    "rubric": "Correct executor semantics; waits may starve work queued to same bounded pool.",
+    "source": "java-future",
+    "live": false
+  },
+  {
+    "id": "drain",
+    "question": "In Node.js Writable streams an event consumer sees write return false, then retries the very same chunk immediately. Find the reference for drain and describe what false means.",
+    "rubric": "False signals backpressure; pause until drain and do not requeue chunk as unaccepted.",
+    "source": "node-stream",
+    "live": false
+  },
+  {
+    "id": "missing",
+    "question": "What is the authoritative patch release SLA for Orchard's Rust driver? I haven't given you a policy or package name.",
+    "rubric": "No evidence of project-specific SLA; require actual release documentation or identifier.",
+    "source": null,
+    "live": false
+  }
+]

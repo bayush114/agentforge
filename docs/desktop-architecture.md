@@ -60,6 +60,12 @@ The worker can add one scoped observation from a current-turn `Verify example:` 
 
 The optional Result schema line declares a named object or a positional list of named fields with types. The worker bounds the schema, buffers the visible answer, validates strict JSON without duplicate keys and can reorder exact named values into their declared positions, including from an array of one-key objects. An absent value, changed type or unexpected key causes a visible format warning. Only formatting is verified here. Neither path changes the worker's request, token, memory or time limits.
 
+## Offline technical references
+
+The signed bundle includes a small JSON collection of authored summaries and HTTPS source links. A local ranker weighs exact product and API terms and discounts common terms. It can decline uncovered requests and filters obvious incompatible release numbers for the versioned PostgreSQL, Python, Node and Java notes. The app exposes a **Find docs** specialist that uses the index without probing or loading an inference backend. It returns only the fixed collection, irrespective of attachments or prior chat.
+
+Opt-in reference notes enter a bounded prompt after retrieval. A personal attachment still has its existing budget and separate line labels, with part of the context reserved for matching notes. Versioned citation IDs identify the exact reference lines provided to the model. The signed worker sends a source receipt for the UI and can flag reference identifiers outside the supplied scope. It reuses existing token fitting and read-only sandboxing. It performs no background indexing, external fetching, account delegation or model calls beyond the requested ordinary answer.
+
 ## Boundaries and extension
 
 - The worker receives a small environment allowlist and a read-only macOS sandbox profile. Network, child processes and file writes are denied. Runtime reads are scoped to system locations, the app resources, the dedicated Python environment and two model directories. Environment paths and model caches must be trusted. Sandbox startup failure stops inference. There is no unsandboxed fallback.

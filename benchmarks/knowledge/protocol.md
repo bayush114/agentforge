@@ -1,0 +1,5 @@
+# Documentation first-use protocol
+
+Freeze the questions and rubric before running either worker. For ranked retrieval, check whether the intended primary reference is first and whether the system abstains when no notes support a request. Use the five cases marked live for a paired first attempt through the same installed GPT-OSS weights, with the signed 2.2 app as baseline and the candidate with reference notes selected. Do not count cited evidence as proof of a claim without checking the corresponding note and official source. Assess correctness, adequate explanation, provenance and time independently. Record truncations. Do not give the rubric to the model.
+
+For a separate budget diagnostic, compare the same three preselected questions (index, deadline, etag) with low and medium reasoning effort on the candidate. Reuse the low predictions. Use the same 1,536-token and 120-second limits, no retries and one resident model. Inspect only visible answers. Results are one single-author study. The bundled reference notes and public questions are regression material after publication.

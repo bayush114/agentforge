@@ -43,6 +43,14 @@ SELECT SUM(v) FROM invoice
 
 The worker can check one bounded example marked `sql`, `python`, `math` or `schedule`, and shows a separate **Local example check** receipt under the answer. Expand it to compare the observed value with the model's explanation. It uses the supplied snippet only. For document replies the app flags recognized line references outside the excerpts shown to the model. A reference to an available line can still misstate its contents.
 
+## Look up official technical references
+
+Choose **Find docs** in the specialist picker for an immediate local lookup. Ask for a product, an error or an API. The result includes curated summaries and their official source links. If the index has no useful match, it says so.
+
+For a model answer, select **Auto** and turn on **Reference notes** near the message box. Expand **Reference notes used** after the reply to inspect the version, original links and line identifiers. If you attach your own file, AgentForge keeps its separate line labels. Switching conversations clears the toggle. Prior replies and their source receipts are still saved in that conversation.
+
+Read version-specific upstream docs before relying on a summary for production. AgentForge checks whether recognized reference citations were supplied to the model. It cannot certify the model's interpretation. For independent review using included subscriptions, see the [local engineering workflow](local-engineering.md).
+
 ## Privacy and limits
 
 Personal material only. Keep company data, secrets and regulated information out. The app stores the text of saved chats and local attachment copies under `~/Library/Application Support/AgentForge/Personal/sessions.json`. This is an owner-only local JSON file, readable to your signed-in account. Use disk encryption. The app does not encrypt individual messages, control your Mac backups or prevent other processes under your account from reading the file. System input methods, clipboard sync and backups have their own settings.

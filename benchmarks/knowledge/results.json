@@ -1,0 +1,134 @@
+{
+  "questions_sha256": "1e7bc1993acbbf3f99796d714fd63bd874ff27c791fe2ddb24aee7478e3ffaad",
+  "platform": "Apple M5 24 GB",
+  "model": "GPT-OSS 20B MXFP4",
+  "review": "One Codex reviewer who authored the questions. Central factual conclusion scored separately from extra advice.",
+  "lookup": {
+    "covered_rank_1": 7,
+    "covered": 7,
+    "abstained_uncovered": 1,
+    "uncovered": 1,
+    "ui_first_wall_s": 0.44752698,
+    "ui_followup_wall_s": 0.05608201
+  },
+  "runs": {
+    "baseline": {
+      "stats": {
+        "peak_rss_gib": 9.306,
+        "final_swap_delta_mib": 0.0
+      },
+      "median_s": 50.554,
+      "rows": [
+        {
+          "id": "index",
+          "seconds": 114.614,
+          "stop": "complete",
+          "tokens": 1021,
+          "core_correct": true
+        },
+        {
+          "id": "snapshot",
+          "seconds": 99.093,
+          "stop": "complete",
+          "tokens": 1126,
+          "core_correct": true
+        },
+        {
+          "id": "deadline",
+          "seconds": 50.554,
+          "stop": "complete",
+          "tokens": 461,
+          "core_correct": false
+        },
+        {
+          "id": "etag",
+          "seconds": 48.1,
+          "stop": "complete",
+          "tokens": 549,
+          "core_correct": false
+        },
+        {
+          "id": "optional",
+          "seconds": 22.577,
+          "stop": "complete",
+          "tokens": 291,
+          "core_correct": true
+        }
+      ]
+    },
+    "references": {
+      "stats": {
+        "peak_rss_gib": 9.848,
+        "final_swap_delta_mib": 0.43
+      },
+      "median_s": 46.043,
+      "rows": [
+        {
+          "id": "index",
+          "seconds": 52.075,
+          "stop": "complete",
+          "tokens": 451,
+          "core_correct": true
+        },
+        {
+          "id": "snapshot",
+          "seconds": 50.101,
+          "stop": "complete",
+          "tokens": 653,
+          "core_correct": true
+        },
+        {
+          "id": "deadline",
+          "seconds": 46.043,
+          "stop": "complete",
+          "tokens": 437,
+          "core_correct": true
+        },
+        {
+          "id": "etag",
+          "seconds": 28.936,
+          "stop": "complete",
+          "tokens": 367,
+          "core_correct": true
+        },
+        {
+          "id": "optional",
+          "seconds": 31.019,
+          "stop": "complete",
+          "tokens": 399,
+          "core_correct": true
+        }
+      ]
+    },
+    "medium": {
+      "stats": {
+        "peak_rss_gib": 9.43,
+        "final_swap_delta_mib": 0.0
+      },
+      "median_s": 73.563,
+      "rows": [
+        {
+          "id": "index",
+          "seconds": 75.685,
+          "stop": "complete",
+          "tokens": 674,
+          "core_correct": true
+        },
+        {
+          "id": "deadline",
+          "seconds": 73.563,
+          "stop": "complete",
+          "tokens": 948,
+          "core_correct": true
+        },
+        {
+          "id": "etag",
+          "seconds": 64.643,
+          "stop": "complete",
+          "tokens": 635,
+          "core_correct": false
+        }
+      ]
+    }
+  }
+}
