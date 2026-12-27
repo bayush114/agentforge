@@ -45,6 +45,16 @@ class References(unittest.TestCase):
         ):
             self.assertEqual(references.search(phrase), [])
 
+    def test_explicit_incompatible_releases_are_not_used(self):
+        self.assertFalse(
+            references.search("Python 3.10 asyncio TaskGroup cancellation")
+        )
+        self.assertFalse(references.search("PostgreSQL 14 CREATE INDEX CONCURRENTLY"))
+        self.assertTrue(references.search("PostgreSQL 18.2 CREATE INDEX CONCURRENTLY"))
+        self.assertTrue(
+            references.search("Python 3.13.18 asyncio TaskGroup cancellation")
+        )
+
     def test_excerpt_is_atomic_and_citation_scope_is_exact(self):
         hits = references.search("Why does Node.js writable.write wait for drain?")
         partial, seen = references.excerpt(hits, 100)
@@ -54,6 +64,8 @@ class References(unittest.TestCase):
         self.assertNotIn("https://", text)
         self.assertIn("https://", references.receipt(seen))
         self.assertEqual(references.audit("[node-stream:L1–L3]", seen), "")
+        self.assertEqual(references.audit("[node‑stream:L1–L3]", seen), "")
+        self.assertIn("outside", references.audit("[node‑stream:L7]", seen))
         for cite in ("[node-stream:L7]", "[node-stream:L2-L1]", "[pg-index:L1]"):
             self.assertIn("outside", references.audit("claim " + cite, seen))
 

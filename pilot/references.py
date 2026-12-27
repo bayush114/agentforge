@@ -13,6 +13,7 @@ PACK = Path(__file__).with_name("reference_notes.json")
 REFERENCE = re.compile(
     r"\[([a-z][a-z0-9-]{1,30}):L([0-9]{1,5})(?:\s*[-–]\s*L?([0-9]{1,5}))?\]"
 )
+DASHES = str.maketrans({char: "-" for char in "‐‑‒–—−"})
 GENERIC = {
     "help",
     "check",
@@ -45,6 +46,28 @@ FAMILIES = {
     "GitHub Actions": r"\bgithub actions\b",
 }
 
+VERSION_HINTS = {
+    "PostgreSQL": (r"\bpostgres(?:ql)?\s+v?(\d{1,2})(?:\.(\d{1,2}))?\b", False),
+    "Python": (r"\bpython\s+v?(\d{1,2})(?:\.(\d{1,2}))?\b", True),
+    "Node.js": (r"\b(?:node\.js|nodejs|node)\s+v?(\d{1,2})(?:\.(\d{1,2}))?\b", False),
+    "Java": (r"\bjava(?:\s+se)?\s+v?(\d{1,2})(?:\.(\d{1,2}))?\b", False),
+}
+
+
+def compatible_version(scope, query):
+    for family, (pattern, compare_minor) in VERSION_HINTS.items():
+        if scope.startswith(family + " "):
+            supported = re.search(r"(\d{1,2})(?:\.(\d{1,2}))?", scope)
+            requested = re.findall(pattern, query, re.IGNORECASE)
+            if supported and requested:
+                major, minor = supported.groups()
+                return any(
+                    req_major == major
+                    and (not compare_minor or not req_minor or req_minor == minor)
+                    for req_major, req_minor in requested
+                )
+    return True
+
 
 def keywords(text):
     found = terms(text) - GENERIC
@@ -76,6 +99,8 @@ def search(query):
         return []
     results = []
     for row, labels, nearby in entries:
+        if not compatible_version(row["scope"], query):
+            continue
         if scopes and not any(
             row["scope"] == family or row["scope"].startswith(family + " ")
             for family in scopes
@@ -120,7 +145,7 @@ def receipt(shown):
 
 
 def audit(answer, shown):
-    for name, first, last in REFERENCE.findall(answer):
+    for name, first, last in REFERENCE.findall(answer.translate(DASHES)):
         count = len(shown.get(name, {}).get("facts", ()))
         if not 1 <= int(first) <= int(last or first) <= count:
             return "A reference citation is outside the supplied notes"
