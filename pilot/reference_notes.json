@@ -1,0 +1,170 @@
+[
+  {
+    "id": "pg-serial",
+    "scope": "PostgreSQL 18",
+    "title": "Serializable transactions and repeats",
+    "url": "https://www.postgresql.org/docs/18/transaction-iso.html#XACT-SERIALIZABLE",
+    "keywords": "postgres;postgresql;sqlstate;40001;serializable;retry whole transaction;serialization failure;write skew",
+    "facts": [
+      "A serialization failure means the transaction did not commit. Retry the complete transaction with fresh reads, including the logic choosing its statements and values.",
+      "Retryable SQLSTATE 40001 is a database transaction failure. An external side effect needs its own idempotency or transactional delivery strategy.",
+      "Repeatable Read and Serializable may require retries. Serializable adds checks for execution patterns incompatible with a serial order."
+    ]
+  },
+  {
+    "id": "pg-index",
+    "scope": "PostgreSQL 18",
+    "title": "Building an index concurrently",
+    "url": "https://www.postgresql.org/docs/18/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY",
+    "keywords": "postgres;postgresql;CREATE INDEX CONCURRENTLY;cannot run inside transaction block;invalid index;migration;locking",
+    "facts": [
+      "CREATE INDEX CONCURRENTLY permits writes while the index is built and cannot run inside a transaction block.",
+      "The concurrent build does more work and waits for transactions. It is not a promise of zero contention or zero operational impact.",
+      "A failed concurrent build can leave an invalid index. Inspect the catalog and clean up or rebuild before considering the migration complete."
+    ]
+  },
+  {
+    "id": "pg-queue",
+    "scope": "PostgreSQL 18",
+    "title": "Row locks for queue consumers",
+    "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+    "keywords": "postgres;postgresql;for update;skip locked;nowait;queue consumers;row lock;table lock",
+    "facts": [
+      "FOR UPDATE SKIP LOCKED skips rows that cannot be locked immediately. It suits contention among queue consumers and can give an inconsistent view.",
+      "SKIP LOCKED changes row-lock acquisition behavior. PostgreSQL still acquires the required table-level lock in the usual way.",
+      "A row lock lasts within the transaction. Durable ownership after commit needs an explicit claim state or other application-level design."
+    ]
+  },
+  {
+    "id": "sqlite-wal",
+    "scope": "SQLite",
+    "title": "WAL snapshots and concurrent writes",
+    "url": "https://www.sqlite.org/isolation.html",
+    "keywords": "sqlite;wal;SQLITE_BUSY_SNAPSHOT;BEGIN IMMEDIATE;read snapshot;concurrent writes;database is locked",
+    "facts": [
+      "WAL mode lets a reader keep a snapshot while another connection commits a write. SQLite still admits one writer at a time.",
+      "A reader cannot upgrade an obsolete snapshot to a write transaction. SQLITE_BUSY_SNAPSHOT requires ending that transaction and taking a new snapshot.",
+      "BEGIN IMMEDIATE starts a write transaction up front. This can avoid the read-to-write promotion problem if starting the write succeeds."
+    ]
+  },
+  {
+    "id": "sqlite-fk",
+    "scope": "SQLite",
+    "title": "Foreign key enforcement in a pool",
+    "url": "https://www.sqlite.org/foreignkeys.html#fk_enable",
+    "keywords": "sqlite;foreign key;PRAGMA foreign_keys;connection pool;cascade;autocommit;constraint",
+    "facts": [
+      "Set and check PRAGMA foreign_keys on every SQLite connection where you require enforcement; do not rely on a compile-time or runtime default.",
+      "Changing PRAGMA foreign_keys inside a multi-statement transaction has no effect.",
+      "ON DELETE CASCADE propagates a parent deletion to matching children when foreign key enforcement is active."
+    ]
+  },
+  {
+    "id": "py-task",
+    "scope": "Python 3.13",
+    "title": "Task groups and cancellation",
+    "url": "https://docs.python.org/3.13/library/asyncio-task.html#task-groups",
+    "keywords": "python;asyncio;TaskGroup;ExceptionGroup;CancelledError;structured concurrency;cancel siblings",
+    "facts": [
+      "If a task in a TaskGroup fails with an exception other than CancelledError, the group cancels its remaining tasks, waits for them and normally reports the failures together.",
+      "Use try/finally for cancellation cleanup. Usually propagate CancelledError after cleanup so TaskGroup and timeout behavior works correctly.",
+      "TaskGroup manages child task lifetimes. It does not force blocking synchronous work to stop."
+    ]
+  },
+  {
+    "id": "py-time",
+    "scope": "Python 3.13",
+    "title": "Async deadlines and shielding",
+    "url": "https://docs.python.org/3.13/library/asyncio-task.html#timeouts",
+    "keywords": "python;asyncio;wait_for;asyncio.timeout;shield;CancelledError;TimeoutError;cancellation cleanup;deadline",
+    "facts": [
+      "When asyncio.wait_for times out it cancels the awaited task and waits for cancellation to finish, so wall time can exceed the timeout argument.",
+      "For asyncio.timeout, catch the converted TimeoutError outside its context manager.",
+      "shield can prevent the underlying task from being cancelled by its caller's cancellation. The caller still observes cancellation."
+    ]
+  },
+  {
+    "id": "java-future",
+    "scope": "Java SE 25",
+    "title": "CompletableFuture executors and blocking waits",
+    "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
+    "keywords": "java;CompletableFuture;ForkJoinPool;commonPool;thenCompose;join;executor;starvation;supplyAsync",
+    "facts": [
+      "Async CompletableFuture methods use the common fork-join pool by default when no explicit executor is supplied, subject to implementation details described by the API.",
+      "join waits for completion and reports exceptional completion as an unchecked CompletionException in the usual case.",
+      "thenCompose chains a returned completion stage. Blocking in a task for work queued to the same bounded executor can prevent progress when its workers are occupied."
+    ]
+  },
+  {
+    "id": "http-precond",
+    "scope": "HTTP · RFC 9110",
+    "title": "Conditional updates with If-Match",
+    "url": "https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match",
+    "keywords": "http;If-Match;ETag;412;strong comparison;lost update;conditional request",
+    "facts": [
+      "If-Match makes the method conditional on a current representation's entity tag. It uses strong comparison and can prevent a lost update.",
+      "A server whose precondition evaluates false must avoid performing the method. The ordinary failure for If-Match is 412 Precondition Failed, with a defined exception for an already-succeeded change.",
+      "A client can fetch the new representation after a conflict, review its changes and retry with an updated condition when appropriate."
+    ]
+  },
+  {
+    "id": "http-retry",
+    "scope": "HTTP · RFC 9110",
+    "title": "Idempotency, retries and Retry-After",
+    "url": "https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods",
+    "keywords": "http;idempotent;post;put;retry;connection dropped;ambiguous completion;Retry-After",
+    "facts": [
+      "Idempotency concerns the intended effect of repeating a request. Repeat responses can differ.",
+      "A client should avoid automatically retrying a non-idempotent method unless it knows the operation is effectively idempotent or can establish the original request was not applied.",
+      "An ambiguous transport failure leaves a possible committed effect. An application can use a documented idempotency contract or read back the resource state to decide safely."
+    ]
+  },
+  {
+    "id": "ts-optional",
+    "scope": "TypeScript",
+    "title": "Optional properties and indexed access",
+    "url": "https://www.typescriptlang.org/tsconfig/#exactOptionalPropertyTypes",
+    "keywords": "typescript;tsconfig;exactOptionalPropertyTypes;noUncheckedIndexedAccess;undefined;optional properties;index signatures",
+    "facts": [
+      "With exactOptionalPropertyTypes, assigning undefined to an optional property requires undefined to be in the declared value type. Omission and a present property with value undefined have different JavaScript behavior.",
+      "noUncheckedIndexedAccess adds undefined to reads of fields covered only by index signatures, so callers can check for absence.",
+      "These options change compile-time checking. They do not validate network payloads at runtime."
+    ]
+  },
+  {
+    "id": "node-stream",
+    "scope": "Node.js 24",
+    "title": "Writable streams and backpressure",
+    "url": "https://nodejs.org/download/release/v24.13.0/docs/api/stream.html#writablewritechunk-encoding-callback",
+    "keywords": "node;nodejs;stream;backpressure;writable.write;write false;drain;highWaterMark;pipeline",
+    "facts": [
+      "When writable.write returns false, pause writing until the stream emits drain. False does not mean the chunk should be written again.",
+      "highWaterMark is a buffering threshold rather than a hard memory cap.",
+      "Use pipeline when composing streams to handle flow and propagate errors. Also handle cancellation and shutdown according to the stream APIs."
+    ]
+  },
+  {
+    "id": "git-reflog",
+    "scope": "Git",
+    "title": "Local recovery with the reflog",
+    "url": "https://git-scm.com/docs/git-reflog",
+    "keywords": "git;reflog;recover commit;reset;head;local history;branch reference",
+    "facts": [
+      "Reflogs record updates to refs in the local repository. HEAD's reflog includes branch switching.",
+      "Check the relevant ref entry and inspect its commit before creating a recovery branch at that commit.",
+      "Reflog availability and retention vary. The reflog is not a durable remote backup."
+    ]
+  },
+  {
+    "id": "gh-actions",
+    "scope": "GitHub Actions",
+    "title": "Job permissions and reusable workflow trust",
+    "url": "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#permissions",
+    "keywords": "github actions;GITHUB_TOKEN;permissions;contents read;pull request;workflow;ci",
+    "facts": [
+      "Set explicit GITHUB_TOKEN permissions for a workflow or job. With an explicit list, permissions omitted from it are set to none.",
+      "A job-level permissions block scopes the token for that job. Keep the deployment write permission in the job that needs it.",
+      "Treat untrusted event data as data and keep credentials outside log output. A read-only job generally requires only read access to the checkout."
+    ]
+  }
+]

@@ -9,6 +9,7 @@ struct Turn: Identifiable, Codable {
   var role = ""
   var note = ""
   var verification: String?
+  var sources: String?
   var complete = false
 }
 struct Conversation: Identifiable, Codable {
@@ -22,6 +23,12 @@ struct Conversation: Identifiable, Codable {
 struct Request: Encodable {
   let question, role, model, document, style: String
   let history: [[String]]
+  let referenceNotes: Bool
+
+  enum CodingKeys: String, CodingKey {
+    case question, role, model, document, style, history
+    case referenceNotes = "reference_notes"
+  }
 }
 
 func pressureOK() -> Bool {
@@ -56,6 +63,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   @Published var status = "Ready"
   @Published var notice = ""
   @Published var style = ""
+  @Published var referenceNotes = false
   @Published var resident = ""
   @Published var query = ""
   let root: URL
@@ -74,6 +82,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   var index: Int? { chats.firstIndex { $0.id == selected } }
   static let roles = [
     "Auto", "General", "Learn", "Design", "Debug", "Review", "Code", "Plan", "Document",
+    "Find docs",
   ]
   var hasReasoner: Bool {
     let directory = root.appendingPathComponent("Runtime/gguf")
@@ -123,6 +132,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     selected = id
     draft = ""
     style = ""
+    referenceNotes = false
     role = "Auto"
     model = "Auto"
     notice = ""
@@ -214,7 +224,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     let history = chat.turns.filter { $0.complete }.suffix(7).map { [$0.question, $0.answer] }
     let req = Request(
       question: q, role: role, model: model, document: chat.document,
-      style: String(style.prefix(500)), history: history)
+      style: String(style.prefix(500)), history: history, referenceNotes: referenceNotes)
     guard var data = try? JSONEncoder().encode(req) else { return }
     data.append(10)
     chat.turns.append(Turn(question: q))
@@ -313,6 +323,10 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       chats[i].turns[j].role = role
       status = r["loading"] as? Bool == true ? "Loading model…" : "Reading context…"
     }
+    if r["lookup"] != nil {
+      status = "Searching local notes…"
+      chats[i].turns[j].note = "Bundled summaries · no model call"
+    }
     if r["checked"] != nil {
       status = "Checking example…"
       chats[i].turns[j].note = "Supplied example only · no model call"
@@ -322,6 +336,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       status = resident.contains("GPT-OSS") ? "Reasoning locally…" : "Generating…"
       chats[i].turns[j].note = r["note"] as? String ?? ""
     }
+    if let sources = r["sources"] as? String { chats[i].turns[j].sources = sources }
     if let verification = r["verification"] as? String {
       chats[i].turns[j].verification = verification
     }

@@ -228,6 +228,11 @@ struct Desk: View {
                 }
               }
               if !t.note.isEmpty { Text(t.note).font(.caption).foregroundStyle(muted) }
+              if let sources = t.sources {
+                DisclosureGroup("Reference notes used") {
+                  Text(verbatim: sources).font(.callout).textSelection(.enabled)
+                }
+              }
               if let verification = t.verification {
                 DisclosureGroup("Local example check") {
                   Text(verbatim: verification).font(.callout).textSelection(.enabled)
@@ -286,6 +291,11 @@ struct Desk: View {
             Label("Attach text", systemImage: "paperclip")
           }.buttonStyle(.plain)
             .help("Select a local .txt or .md file. A new chat opens if needed.").disabled(s.busy)
+          if s.role != "Find docs" {
+            Toggle("Reference notes", isOn: $s.referenceNotes)
+              .toggleStyle(.checkbox).disabled(s.busy)
+              .help("Include relevant bundled technical summaries in the next local model reply.")
+          }
           Spacer()
           if s.busy {
             Button("Stop") { s.stop() }.keyboardShortcut(.cancelAction)
@@ -341,7 +351,7 @@ struct Desk: View {
     VStack(alignment: .leading, spacing: 15) {
       Text("Response preferences").font(.title2.bold())
       Text(
-        "Auto checks supported examples in new chats. Direct uses a short prompt. Pick a specialist for detailed instructions or a model to bypass the checks. Choices reset when you switch chats. “Quick answer” can use the lighter model."
+        "Auto checks supported examples in new chats. Direct uses a short prompt. Pick a specialist for detailed instructions or a model to bypass the checks. Choices reset when you switch chats. “Quick answer” can use the lighter model. Find docs searches the bundled references without a model."
       )
       Picker("Specialist", selection: $s.role) {
         ForEach(Session.roles, id: \.self) { Text($0).tag($0) }

@@ -81,6 +81,22 @@ import SwiftUI
     )
     return turn
   }
+  if CommandLine.arguments.contains("--references") {
+    s.choose(nil)
+    s.role = "Find docs"
+    let result = await ask("PostgreSQL CREATE INDEX CONCURRENTLY migration", "sources")
+    check(
+      result.answer.contains("[pg-index:L1]") && result.answer.contains("postgresql.org")
+        && s.resident.isEmpty, "reference search used no model")
+    s.choose(nil)
+    s.role = "Find docs"
+    let empty = await ask("Where do tomatoes grow?", "abstention")
+    check(empty.answer.contains("No matching") && s.resident.isEmpty, "uncovered reference")
+    s.release()
+    report("complete")
+    NSApp.terminate(nil)
+    return
+  }
   if CommandLine.arguments.contains("--checks") || CommandLine.arguments.contains("--reasoning") {
     check(
       swapWithinBudget(20, 10) && swapWithinBudget(0, 536_870_912)

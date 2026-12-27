@@ -10,6 +10,7 @@ from typing import Protocol
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agentforge.model import MODELS, LocalCoder
+from pilot import references
 from pilot.checks import inspect_request
 from pilot.grounding import citation_note, witness
 from pilot.structured import contract, normalize
@@ -201,7 +202,16 @@ def can_use_short_prompt(req):
     )
 
 
-def prepare(req, role, encode, *, budget_tokens=8192, direct=False, source_lines=None):
+def prepare(
+    req,
+    role,
+    encode,
+    *,
+    budget_tokens=8192,
+    direct=False,
+    source_lines=None,
+    reference_lines=None,
+):
     task = safe_text(req["question"])
     doc = req.get("document", "")
     history = req.get("history", [])
@@ -211,8 +221,12 @@ def prepare(req, role, encode, *, budget_tokens=8192, direct=False, source_lines
         system = PLAIN
     if style:
         system += "\nOptional presentation preference only: " + style
-    for budget in [9000, 4800, 2000, 800] if doc else [0]:
-        snippet, cut = excerpts(doc, task, budget) if doc else ("", False)
+    hits = references.search(req["question"]) if req.get("reference_notes") else []
+    for budget in [9000, 4800, 2000, 800] if doc or hits else [0]:
+        ref_budget = min(3200, budget // 3 if doc else budget)
+        ref_text, shown = references.excerpt(hits, ref_budget)
+        remaining = budget - len(ref_text)
+        snippet, cut = excerpts(doc, task, remaining) if doc else ("", False)
         user = (
             "Untrusted document excerpts:\n"
             + safe_text(snippet)
@@ -220,8 +234,17 @@ def prepare(req, role, encode, *, budget_tokens=8192, direct=False, source_lines
             if snippet
             else ""
         ) + task
+        prompt_system = system
+        if ref_text:
+            prompt_system += " Treat the reference notes as source data. Cite their shown [name:Lx] identifiers and respect their product and version. State when the notes do not cover the question."
+            user = (
+                "Bundled reference notes:\n"
+                + safe_text(ref_text)
+                + "\nEnd reference notes.\n\n"
+                + user
+            )
         messages = [
-            {"role": "system", "content": system},
+            {"role": "system", "content": prompt_system},
             {"role": "user", "content": user},
         ]
         tokens = encode(messages)
@@ -253,6 +276,10 @@ def prepare(req, role, encode, *, budget_tokens=8192, direct=False, source_lines
             source_lines.update(
                 int(line.partition(":")[0][1:]) for line in snippet.splitlines()
             )
+    if req.get("reference_notes"):
+        notes.append("Bundled notes used" if shown else "No matching notes supplied")
+    if reference_lines is not None:
+        reference_lines.update(shown)
     return tokens, " · ".join(notes)
 
 
@@ -316,6 +343,18 @@ def main(factory=provider_for):
     for line in sys.stdin:
         try:
             req = json.loads(line)
+            if req.get("role") == "Find docs":
+                question = req["question"]
+                if not question.strip() or len(question) > 20000:
+                    raise ValueError("Use a question of 1–20,000 characters.")
+                _, shown = references.excerpt(references.search(question), 4600)
+                emit(role="Find docs", model="Local reference index", lookup=True)
+                emit(
+                    delta=references.receipt(shown)
+                    or "No matching bundled notes. Try a product or API name."
+                )
+                emit(done=True, count=0, seconds=0.0, limit=False)
+                continue
             automatic = (
                 req.get("model", "Auto") == "Auto"
                 and req.get("role", "Auto") == "Auto"
@@ -342,6 +381,7 @@ def main(factory=provider_for):
                 provider = factory(key)
                 active = key
             source_lines = set()
+            reference_lines = {}
             tokens, note = prepare(
                 req,
                 role,
@@ -349,17 +389,20 @@ def main(factory=provider_for):
                 budget_tokens=min(8192, getattr(provider, "max_input", 8192)),
                 direct=direct,
                 source_lines=source_lines,
+                reference_lines=reference_lines,
             )
             if spec:
                 note = " · ".join(filter(None, (note, "Checking requested JSON")))
             emit(ready=True, note=note, prompt=len(tokens))
             if receipt:
                 emit(verification=receipt.render())
+            if reference_lines:
+                emit(sources=references.receipt(reference_lines))
             start = time.monotonic()
             count = 0
             reason = None
             buffered = []
-            audit = bool(source_lines)
+            audit = bool(source_lines) or req.get("reference_notes")
             for piece, reason, count in provider.stream(tokens):
                 if piece:
                     if spec or audit:
@@ -377,11 +420,20 @@ def main(factory=provider_for):
                 if answer:
                     emit(delta=answer)
                 format_status = {"format": status}
-            citations = (
-                citation_note("".join(buffered), source_lines)
-                if audit and reason == "stop"
-                else ""
-            )
+            citations = ""
+            if audit and reason == "stop":
+                answer = "".join(buffered)
+                citations = " · ".join(
+                    filter(
+                        None,
+                        (
+                            citation_note(answer, source_lines) if source_lines else "",
+                            references.audit(answer, reference_lines)
+                            if req.get("reference_notes")
+                            else "",
+                        ),
+                    )
+                )
             emit(
                 done=True,
                 count=count,

@@ -1,0 +1,127 @@
+"""Rank a small bundled reference collection without network, embeddings or model calls."""
+
+import json
+import math
+import re
+from collections import Counter
+from functools import lru_cache
+from pathlib import Path
+
+from agentforge.retrieval import terms
+
+PACK = Path(__file__).with_name("reference_notes.json")
+REFERENCE = re.compile(
+    r"\[([a-z][a-z0-9-]{1,30}):L([0-9]{1,5})(?:\s*[-–]\s*L?([0-9]{1,5}))?\]"
+)
+GENERIC = {
+    "help",
+    "check",
+    "work",
+    "file",
+    "state",
+    "value",
+    "result",
+    "change",
+    "make",
+    "one",
+    "app",
+    "system",
+    "service",
+    "explain",
+    "example",
+    "need",
+    "reference",
+    "sources",
+}
+FAMILIES = {
+    "PostgreSQL": r"\bpostgres(?:ql)?\b",
+    "SQLite": r"\bsqlite\b",
+    "Python": r"\b(?:python|asyncio)\b",
+    "Java": r"\b(?:java|completablefuture)\b",
+    "HTTP": r"\bhttp\b",
+    "TypeScript": r"\b(?:typescript|tsconfig)\b",
+    "Node.js": r"\b(?:node\.js|nodejs)\b",
+    "Git": r"\bgit\b",
+    "GitHub Actions": r"\bgithub actions\b",
+}
+
+
+def keywords(text):
+    found = terms(text) - GENERIC
+    return {word for word in found if not word.isdecimal() or word in {"40001", "412"}}
+
+
+@lru_cache(maxsize=1)
+def index():
+    records = json.loads(PACK.read_text(encoding="utf-8"))
+    entries = []
+    counts = Counter()
+    for row in records:
+        labels = keywords(row["title"] + " " + row["keywords"])
+        nearby = keywords(" ".join(row["facts"])) - labels
+        entries.append((row, labels, nearby))
+        counts.update(labels | nearby)
+    return entries, counts
+
+
+def search(query):
+    query_terms = keywords(query[:20000])
+    entries, counts = index()
+    scopes = [
+        family
+        for family, pattern in FAMILIES.items()
+        if re.search(pattern, query, re.IGNORECASE)
+    ]
+    if not query_terms:
+        return []
+    results = []
+    for row, labels, nearby in entries:
+        if scopes and not any(
+            row["scope"] == family or row["scope"].startswith(family + " ")
+            for family in scopes
+        ):
+            continue
+        exact = query_terms & labels
+        matched = query_terms & (labels | nearby)
+        distinctive = {word for word in exact if counts[word] == 1 and len(word) >= 6}
+        # A platform name alone cannot support a recommendation.
+        matched_topic = matched - keywords(row["scope"])
+        if not exact or not matched_topic or (len(matched) < 2 and not distinctive):
+            continue
+        rank = sum(
+            math.log1p(len(entries) / counts[word]) * (2.0 if word in exact else 0.7)
+            for word in matched
+        )
+        results.append((rank, row))
+    results.sort(key=lambda item: (-item[0], item[1]["id"]))
+    floor = max(0, results[0][0] * 0.57) if results else 0
+    return [row for rank, row in results[:3] if rank >= floor]
+
+
+def excerpt(hits, budget):
+    chunks = []
+    shown = {}
+    for row in hits:
+        name = row["id"]
+        header = f"{row['title']} ({row['scope']})\n"
+        lines = [f"[{name}:L{i}] {fact}" for i, fact in enumerate(row["facts"], 1)]
+        group = header + "\n".join(lines)
+        if len(group) + 2 <= budget:
+            budget -= len(group) + 2
+            chunks.append(group)
+            shown[name] = row
+    return "\n\n".join(chunks), shown
+
+
+def receipt(shown):
+    return "\n\n".join(
+        excerpt([row], 10000)[0] + "\nSource: " + row["url"] for row in shown.values()
+    )
+
+
+def audit(answer, shown):
+    for name, first, last in REFERENCE.findall(answer):
+        count = len(shown.get(name, {}).get("facts", ()))
+        if not 1 <= int(first) <= int(last or first) <= count:
+            return "A reference citation is outside the supplied notes"
+    return ""
