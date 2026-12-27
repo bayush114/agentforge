@@ -43,11 +43,15 @@ SELECT SUM(v) FROM invoice
 
 The worker can check one bounded example marked `sql`, `python`, `math` or `schedule`, and shows a separate **Local example check** receipt under the answer. Expand it to compare the observed value with the model's explanation. It uses the supplied snippet only. For document replies the app flags recognized line references outside the excerpts shown to the model. A reference to an available line can still misstate its contents.
 
+## Work through a repository bug
+
+Choose **Repository**, review the selected local source files, and continue in the same conversation for follow-ups. **Auto docs** brings in relevant bundled references. Set a persistent **Learning style** under response preferences. Repository snapshots disappear when you switch conversations or quit. Saved replies may quote source lines. See the [daily pilot workflow and limits](daily-pilot.md).
+
 ## Look up official technical references
 
 Choose **Find docs** in the specialist picker for an immediate local lookup. Ask for a product, an error or an API. The result includes curated summaries and their official source links. If the index has no useful match, it says so.
 
-For a model answer, select **Auto** and turn on **Reference notes** near the message box. Expand **Reference notes used** after the reply to inspect the version, original links and line identifiers. If you attach your own file, AgentForge keeps its separate line labels. Switching conversations clears the toggle. Prior replies and their source receipts are still saved in that conversation.
+For a model answer, select **Auto** and leave **Auto docs** enabled near the message box. Expand **Reference notes used** after the reply to inspect the version, original links and line identifiers. If you attach your own file, AgentForge keeps its separate line labels. Switching conversations restores automatic lookup. Prior replies and their source receipts are still saved in that conversation.
 
 Read version-specific upstream docs before relying on a summary for production. AgentForge checks whether recognized reference citations were supplied to the model. It cannot certify the model's interpretation. For independent review using included subscriptions, see the [local engineering workflow](local-engineering.md).
 
@@ -92,7 +96,7 @@ open "$HOME/Applications/AgentForge.app"
 
 The GPT-OSS installer verifies pinned weights and llama.cpp, compiles the bridge with clang++ and refuses to replace an existing gguf directory. Use `--offline-source /path/to/artifacts` with the exact filenames and `include` tree from [the lock](../pilot/native.lock.json) for a fully offline install. To temporarily disable this engine, quit, move the gguf directory aside in Finder and reopen. Restoring it re-enables the engine. Keep a known-good copy when updating. If a bridge update changes its ABI, rebuild it alongside the old runtime and replace the directory only while the app is closed.
 
-The bundle uses a local ad hoc signature. It is built on the Mac and has no updater. Do not disable Gatekeeper or sandbox protections. A newly installed Mac should run the synthetic checks before using real material.
+The bundle uses a local ad hoc signature. The existing runtime and weights remain compatible. It is built on the Mac and has no updater. Do not disable Gatekeeper or sandbox protections. A newly installed Mac should run the synthetic checks before using real material.
 
 ## Update and roll back
 

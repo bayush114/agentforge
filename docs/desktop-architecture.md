@@ -66,6 +66,14 @@ The signed bundle includes a small JSON collection of authored summaries and HTT
 
 Opt-in reference notes enter a bounded prompt after retrieval. A personal attachment still has its existing budget and separate line labels, with part of the context reserved for matching notes. Versioned citation IDs identify the exact reference lines provided to the model. The signed worker sends a source receipt for the UI and can flag reference identifiers outside the supplied scope. It reuses existing token fitting and read-only sandboxing. It performs no background indexing, external fetching, account delegation or model calls beyond the requested ordinary answer.
 
+## Read-only repository context
+
+The SwiftUI process opens a user-selected root and scans a bounded set of candidate files using directory-relative descriptors. The preview lets the user remove files before committing an in-memory snapshot. Directories and files are opened without following links. The scan checks device identity, regular files, hard links, cloud placeholders, size, supported names and known sensitive markers. No Git subprocess is involved.
+
+The worker validates the copied map again. Its existing local symbol and passage ranker selects excerpts, including a bounded number of related declarations. Only supplied lines are eligible for repository citations. The worker emits a separate source receipt that is held in memory with the conversation. Automatic follow-up retrieval uses the current question and recent user-authored context when needed. It never uses earlier generated replies as retrieval authority. Previous visible replies can still be included as ordinary dialogue.
+
+A learning preference is a fixed explicit mode persisted in the owner-only personal store. The existing shell, filesystem, network and model resource limits are unchanged.
+
 ## Boundaries and extension
 
 - The worker receives a small environment allowlist and a read-only macOS sandbox profile. Network, child processes and file writes are denied. Runtime reads are scoped to system locations, the app resources, the dedicated Python environment and two model directories. Environment paths and model caches must be trusted. Sandbox startup failure stops inference. There is no unsandboxed fallback.

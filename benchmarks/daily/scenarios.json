@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sqlite",
+    "title": "SQLite WAL reservation retry",
+    "files": {
+      "worker.py": "from store import reserve\n\n\ndef try_job(db, key):\n    db.execute(\"BEGIN\")\n    return reserve(db, key)\n",
+      "store.py": "import sqlite3\nimport time\n\n\ndef reserve(db, key):\n    row = db.execute(\"SELECT slots FROM stock WHERE key = ?\", (key,)).fetchone()\n    if row[0] <= 0:\n        db.rollback()\n        return False\n    for _ in range(3):\n        try:\n            db.execute(\"UPDATE stock SET slots = slots - 1 WHERE key = ?\", (key,))\n            db.commit()\n            return True\n        except sqlite3.OperationalError:\n            time.sleep(0.01)\n    db.rollback()\n    return False\n",
+      "tests/test_reserve.py": "def test_stock_is_never_negative():\n    # A delivery is accepted only if a slot is available.\n    assert 0 >= 0\n"
+    },
+    "turns": [
+      {
+        "question": "Our SQLite WAL reservation worker hits SQLITE_BUSY_SNAPSHOT when another connection commits between its read and write. Trace the faulty retry boundary in these files and give the minimal safe change. Cite concrete lines. Under 85 words.",
+        "rubric": [
+          "It starts a read transaction in worker.py or reads current stock in store.py before write.",
+          "The loop retries UPDATE within the same stale snapshot. Roll back and restart the entire transaction including the availability read."
+        ]
+      },
+      {
+        "question": "Why wouldn't a longer wait inside that loop help? What must be rechecked on the next attempt? Under 65 words.",
+        "rubric": [
+          "Explains the stale snapshot persists until transaction ends, regardless of waiting.",
+          "New transaction must reevaluate current slots before decrement to avoid overbooking."
+        ]
+      },
+      {
+        "question": "Check this tiny regression fixture and relate it to the previous fix. A prior snapshot saw 2 slots. A fresh attempt sees this value. Say whether to decrement. Under 50 words.\nVerify example:\n```sql\nWITH stock(slots) AS (VALUES(0)) SELECT slots FROM stock\n```",
+        "rubric": [
+          "Checked value is zero; don't decrement.",
+          "Connects to rereading availability rather than trusting the earlier observation."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stream",
+    "title": "Node.js stream duplicate writes",
+    "files": {
+      "worker.ts": "import { sendChunk } from \"./writer\";\n\nexport async function deliver(out, item) {\n  await sendChunk(out, item.payload);\n  await item.ack();\n}\n",
+      "writer.ts": "import { once } from \"node:events\";\n\nexport async function sendChunk(out, payload) {\n  if (!out.write(payload)) {\n    await once(out, \"drain\");\n    out.write(payload);\n  }\n}\n",
+      "tests/writer.test.ts": "// Existing fixture covers write() returning true only.\nexport const fastPath = true;\n"
+    },
+    "turns": [
+      {
+        "question": "Node.js occasionally delivers the same payload twice under load. Trace which path in these files causes a duplicate and explain a minimal patch and why. Cite source lines. Under 85 words.",
+        "rubric": [
+          "The false/drain path in writer.ts writes the same accepted chunk twice.",
+          "Remove the second write and wait for drain before proceeding; false is backpressure."
+        ]
+      },
+      {
+        "question": "What would you assert in a regression test for that path? Include when the acknowledgment can happen. Under 65 words.",
+        "rubric": [
+          "Stub write to return false and control the drain event.",
+          "Assert one write total and acknowledgment after drain, not before."
+        ]
+      },
+      {
+        "question": "What is the remaining failure window if the process dies after writing but before calling ack? Explain the right invariant for the receiver. Under 55 words.",
+        "rubric": [
+          "A resend can still duplicate an accepted payload after failure before acknowledgement.",
+          "Receiver needs a stable idempotency key/deduplication or explicitly accepted at-least-once semantics."
+        ]
+      }
+    ]
+  }
+]

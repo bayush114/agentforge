@@ -28,7 +28,7 @@ def memory():
     return int(pressure), float(re.search(r"used = ([\d.]+)M", swap)[1])
 
 
-def run_batch(app, cases, no_verify):
+def run_batch(app, cases, no_verify, histories=None):
     code = app.resolve() / "Contents/Resources"
     home = Path.home()
     runtime = home / "Library/Application Support/AgentForge/Runtime"
@@ -84,7 +84,10 @@ def run_batch(app, cases, no_verify):
             for position, case in enumerate(cases):
                 start = monotonic()
                 last = start
-                req = {k: v for k, v in case.items() if k != "id"}
+                req = {k: v for k, v in case.items() if k not in {"id", "thread"}}
+                thread = case.get("thread")
+                if histories is not None and thread is not None:
+                    req["history"] = histories.setdefault(thread, [])
                 if no_verify:
                     req["verify"] = False
                 proc.stdin.write(json.dumps(req) + "\n")
@@ -113,6 +116,10 @@ def run_batch(app, cases, no_verify):
                         row.update(role=event["role"], model=event["model"])
                     if "ready" in event:
                         row["note"] = event["note"]
+                    if "repository_sources" in event:
+                        row["repository_evidence"] = True
+                    if "sources" in event:
+                        row["reference_evidence"] = True
                     if "verification" in event:
                         row["verified_example"] = True
                     if "citations" in event:
@@ -133,6 +140,13 @@ def run_batch(app, cases, no_verify):
                         break
                 row["seconds"] = round(monotonic() - start, 3)
                 print(json.dumps(row), flush=True)
+                if (
+                    histories is not None
+                    and thread is not None
+                    and row["stop"] == "complete"
+                    and row["answer"].strip()
+                ):
+                    histories[thread].append([req["question"], row["answer"]])
                 if row["stop"] == "timeout":
                     return cases[position + 1 :]
                 if row["stop"] not in {"complete", "length"}:
