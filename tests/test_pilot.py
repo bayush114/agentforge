@@ -197,6 +197,7 @@ class Native(unittest.TestCase):
                     platform.machine() + "-apple-macosx14.0",
                     "pilot/App.swift",
                     "pilot/Session.swift",
+                    "pilot/Repository.swift",
                     *flags,
                 ],
                 cwd=ROOT,

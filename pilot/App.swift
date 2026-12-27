@@ -73,6 +73,7 @@ struct Desk: View {
     }
     .sheet(isPresented: $s.showSource) { source }
     .sheet(isPresented: $s.settings) { preferences }
+    .sheet(item: $s.repositoryPreview) { snapshot in repositoryPreview(snapshot) }
     .onAppear { focus = true }
   }
   var sidebar: some View {
@@ -228,6 +229,11 @@ struct Desk: View {
                 }
               }
               if !t.note.isEmpty { Text(t.note).font(.caption).foregroundStyle(muted) }
+              if let evidence = s.repositoryEvidence[t.id] {
+                DisclosureGroup("Repository lines used") {
+                  Text(verbatim: evidence).font(.callout.monospaced()).textSelection(.enabled)
+                }
+              }
               if let sources = t.sources {
                 DisclosureGroup("Reference notes used") {
                   Text(verbatim: sources).font(.callout).textSelection(.enabled)
@@ -279,6 +285,18 @@ struct Desk: View {
           }.disabled(s.busy)
         }.buttonStyle(.plain)
       }
+      if let repo = s.repository {
+        HStack {
+          Label(repo.name, systemImage: "folder").lineLimit(1)
+          Text("\(repo.files.count) source files · in memory").font(.caption).foregroundStyle(muted)
+          Button {
+            s.detachRepository()
+          } label: {
+            Image(systemName: "xmark.circle")
+          }
+          .buttonStyle(.plain).disabled(s.busy).help("Remove repository snapshot")
+        }
+      }
       VStack(spacing: 12) {
         TextField("Message AgentForge…", text: $s.draft, axis: .vertical)
           .font(.system(size: 15)).autocorrectionDisabled().lineLimit(1...6).focused($focus)
@@ -291,8 +309,15 @@ struct Desk: View {
             Label("Attach text", systemImage: "paperclip")
           }.buttonStyle(.plain)
             .help("Select a local .txt or .md file. A new chat opens if needed.").disabled(s.busy)
+          Button {
+            pickRepository()
+          } label: {
+            Label("Repository", systemImage: "folder")
+          }
+          .buttonStyle(.plain).disabled(s.busy).help(
+            "Preview a read-only personal Git checkout snapshot")
           if s.role != "Find docs" {
-            Toggle("Reference notes", isOn: $s.referenceNotes)
+            Toggle("Auto docs", isOn: $s.referenceNotes)
               .toggleStyle(.checkbox).disabled(s.busy)
               .help("Include relevant bundled technical summaries in the next local model reply.")
           }
@@ -333,6 +358,69 @@ struct Desk: View {
       "Personal UTF-8 text or Markdown up to 128 KiB. A copy will be saved in the chat. Avoid credentials, cloud files and work data."
     if panel.runModal() == .OK, let url = panel.url { s.attach(url) }
   }
+  func pickRepository() {
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = false
+    panel.canChooseDirectories = true
+    panel.allowsMultipleSelection = false
+    panel.resolvesAliases = false
+    panel.message =
+      "Choose a personal local Git checkout. Review the file list before attaching it."
+    if panel.runModal() == .OK, let url = panel.url {
+      s.excludedRepositoryFiles = []
+      s.previewRepository(url)
+    }
+  }
+  func repositoryPreview(_ snapshot: RepositorySnapshot) -> some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(snapshot.name).font(.title2.bold())
+      Text(
+        "Review the source files AgentForge can use in this conversation. The snapshot stays in memory. Saved replies may quote source lines."
+      )
+      if snapshot.limited {
+        Text("The snapshot reached a size or scan limit and may omit related files.")
+          .foregroundStyle(.secondary)
+      }
+      if snapshot.omitted > 0 {
+        Text("\(snapshot.omitted) entries were skipped by the source filters.")
+          .foregroundStyle(.secondary)
+      }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 7) {
+          ForEach(snapshot.files.keys.sorted(), id: \.self) { file in
+            Toggle(
+              isOn: Binding(
+                get: { !s.excludedRepositoryFiles.contains(file) },
+                set: { included in
+                  if included {
+                    s.excludedRepositoryFiles.remove(file)
+                  } else {
+                    s.excludedRepositoryFiles.insert(file)
+                  }
+                }
+              )
+            ) {
+              Text(verbatim: file).font(.system(.body, design: .monospaced))
+            }
+            .toggleStyle(.checkbox)
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }.frame(minHeight: 130)
+      HStack {
+        Spacer()
+        Button("Cancel") { s.repositoryPreview = nil }.keyboardShortcut(.cancelAction)
+        Button("Use snapshot") {
+          let files = snapshot.files.filter { !s.excludedRepositoryFiles.contains($0.key) }
+          guard !files.isEmpty else { return }
+          s.useRepository(
+            RepositorySnapshot(
+              name: snapshot.name, files: files, omitted: snapshot.omitted,
+              limited: snapshot.limited))
+        }.buttonStyle(.borderedProminent).disabled(
+          s.excludedRepositoryFiles.count == snapshot.files.count)
+      }
+    }.padding(22).frame(width: 510, height: 360)
+  }
   var source: some View {
     VStack(alignment: .leading) {
       Text(s.current?.filename ?? "").bold()
@@ -356,11 +444,15 @@ struct Desk: View {
       Picker("Specialist", selection: $s.role) {
         ForEach(Session.roles, id: \.self) { Text($0).tag($0) }
       }
+      Picker("Learning style", selection: Binding(get: { s.learning }, set: { s.setLearning($0) }))
+      {
+        ForEach(Session.learningModes, id: \.self) { Text($0).tag($0) }
+      }
       TextField(
         "For example, use Java examples and short summaries.", text: $s.style, axis: .vertical
       ).lineLimit(2...5)
       Text(
-        "Local history includes attachments. Delete a conversation from the sidebar. No web, repository access or command execution."
+        "Learning style is saved on this Mac. The field above applies to the current conversation. Repository snapshots disappear when you switch conversations or quit. No web requests or repository commands."
       ).foregroundStyle(muted)
       Button("Done") { s.settings = false }.keyboardShortcut(.defaultAction)
     }.padding(25).frame(width: 435)

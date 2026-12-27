@@ -19,7 +19,11 @@ CUES = {
 
 
 def witness(req):
-    if req.get("document") or req.get("history") or not req.get("verify", True):
+    if (
+        req.get("document")
+        or (req.get("history") and not req.get("daily_context"))
+        or not req.get("verify", True)
+    ):
         return None
     question = req["question"]
     matches = list(EXAMPLE.finditer(question))

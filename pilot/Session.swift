@@ -24,10 +24,15 @@ struct Request: Encodable {
   let question, role, model, document, style: String
   let history: [[String]]
   let referenceNotes: Bool
+  let repository: [String: String]?
+  let learning: String
+  let dailyContext = true
 
   enum CodingKeys: String, CodingKey {
     case question, role, model, document, style, history
     case referenceNotes = "reference_notes"
+    case dailyContext = "daily_context"
+    case repository, learning
   }
 }
 
@@ -63,7 +68,12 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   @Published var status = "Ready"
   @Published var notice = ""
   @Published var style = ""
-  @Published var referenceNotes = false
+  @Published var referenceNotes = true
+  @Published var learning = "Standard"
+  @Published var repository: RepositorySnapshot?
+  @Published var repositoryPreview: RepositorySnapshot?
+  @Published var excludedRepositoryFiles = Set<String>()
+  @Published var repositoryEvidence: [UUID: String] = [:]
   @Published var resident = ""
   @Published var query = ""
   let root: URL
@@ -80,6 +90,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   var firstVisible: Double?
   var current: Conversation? { chats.first { $0.id == selected } }
   var index: Int? { chats.firstIndex { $0.id == selected } }
+  static let learningModes = ["Standard", "Guided", "Concise"]
   static let roles = [
     "Auto", "General", "Learn", "Design", "Debug", "Review", "Code", "Plan", "Document",
     "Find docs",
@@ -101,9 +112,53 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       stored = root.appendingPathComponent("Personal/sessions.json")
     #endif
     load()
+    loadLearning()
     guardTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       Task { @MainActor in self?.watch() }
     }
+  }
+  private var learningURL: URL {
+    stored.deletingLastPathComponent().appendingPathComponent("learning.json")
+  }
+  func loadLearning() {
+    guard let data = try? Data(contentsOf: learningURL),
+      let value = try? JSONDecoder().decode(String.self, from: data),
+      Self.learningModes.contains(value)
+    else { return }
+    learning = value
+  }
+  func setLearning(_ value: String) {
+    guard Self.learningModes.contains(value) else { return }
+    do {
+      try JSONEncoder().encode(value).write(to: learningURL, options: .atomic)
+      try FileManager.default.setAttributes(
+        [.posixPermissions: 0o600], ofItemAtPath: learningURL.path)
+      learning = value
+    } catch { notice = "Could not save the local learning preference." }
+  }
+  func previewRepository(_ url: URL) {
+    guard !busy else { return }
+    do {
+      repositoryPreview = try RepositorySnapshot.read(url, home: home)
+      notice = ""
+    } catch { notice = error.localizedDescription }
+  }
+  func useRepository(_ snapshot: RepositorySnapshot) {
+    guard !busy else { return }
+    if current == nil || current?.turns.isEmpty == false {
+      let chat = Conversation()
+      chats.insert(chat, at: 0)
+      selected = chat.id
+    }
+    repository = snapshot
+    repositoryEvidence = [:]
+    repositoryPreview = nil
+  }
+  func detachRepository() {
+    guard !busy else { return }
+    repository = nil
+    repositoryEvidence = [:]
+    notice = "Repository snapshot removed. Saved replies may still quote excerpts."
   }
   func load() {
     do {
@@ -129,10 +184,14 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   }
   func choose(_ id: UUID?) {
     guard !busy else { return }
+    if id != selected {
+      repository = nil
+      repositoryEvidence = [:]
+    }
     selected = id
     draft = ""
     style = ""
-    referenceNotes = false
+    referenceNotes = true
     role = "Auto"
     model = "Auto"
     notice = ""
@@ -184,6 +243,8 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
         return
       }
       if current == nil || current?.turns.isEmpty == false {
+        repository = nil
+        repositoryEvidence = [:]
         let chat = Conversation()
         chats.insert(chat, at: 0)
         selected = chat.id
@@ -199,7 +260,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     guard let i = index, !busy else { return }
     chats[i].filename = ""
     chats[i].document = ""
-    if chats[i].turns.isEmpty {
+    if chats[i].turns.isEmpty && repository == nil {
       remove(chats[i].id)
       return
     }
@@ -224,7 +285,8 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     let history = chat.turns.filter { $0.complete }.suffix(7).map { [$0.question, $0.answer] }
     let req = Request(
       question: q, role: role, model: model, document: chat.document,
-      style: String(style.prefix(500)), history: history, referenceNotes: referenceNotes)
+      style: String(style.prefix(500)), history: history, referenceNotes: referenceNotes,
+      repository: role == "Find docs" ? nil : repository?.files, learning: learning)
     guard var data = try? JSONEncoder().encode(req) else { return }
     data.append(10)
     chat.turns.append(Turn(question: q))
@@ -337,6 +399,9 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       chats[i].turns[j].note = r["note"] as? String ?? ""
     }
     if let sources = r["sources"] as? String { chats[i].turns[j].sources = sources }
+    if let evidence = r["repository_sources"] as? String {
+      repositoryEvidence[chats[i].turns[j].id] = evidence
+    }
     if let verification = r["verification"] as? String {
       chats[i].turns[j].verification = verification
     }

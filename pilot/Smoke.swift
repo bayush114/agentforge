@@ -81,6 +81,54 @@ import SwiftUI
     )
     return turn
   }
+  if CommandLine.arguments.contains("--daily") || CommandLine.arguments.contains("--daily-live") {
+    let repo = dir.appendingPathComponent("SyntheticRepo", isDirectory: true)
+    try! FileManager.default.createDirectory(
+      at: repo.appendingPathComponent(".git"), withIntermediateDirectories: true)
+    let entry = repo.appendingPathComponent("delivery.py")
+    try! "def mode():\n    return 'amber'\n# snapshot-only canary\n".write(
+      to: entry, atomically: true, encoding: .utf8)
+    try! "password = 'synthetic'\n".write(
+      to: repo.appendingPathComponent("settings.py"), atomically: true, encoding: .utf8)
+    let outside = dir.appendingPathComponent("outside.py")
+    try! "outside = True\n".write(to: outside, atomically: true, encoding: .utf8)
+    try! FileManager.default.createSymbolicLink(
+      at: repo.appendingPathComponent("linked.py"), withDestinationURL: outside)
+    try! FileManager.default.linkItem(at: outside, to: repo.appendingPathComponent("hard.py"))
+    let hidden = repo.appendingPathComponent(".ignored.py")
+    try! "hidden = True\n".write(to: hidden, atomically: true, encoding: .utf8)
+    s.choose(nil)
+    s.previewRepository(repo)
+    check(s.repositoryPreview?.files.keys.sorted() == ["delivery.py"], "snapshot filters")
+    s.useRepository(s.repositoryPreview!)
+    check(s.repository?.files.count == 1 && s.referenceNotes, "bounded snapshot")
+    s.setLearning("Guided")
+    s.learning = "Standard"
+    s.loadLearning()
+    check(s.learning == "Guided", "learning style persisted")
+    s.role = "Find docs"
+    let source = await ask("SQLite WAL SQLITE_BUSY_SNAPSHOT recovery", "reference")
+    check(source.answer.contains("[sqlite-wal:L2]") && s.resident.isEmpty, "local docs")
+    if CommandLine.arguments.contains("--daily-live") {
+      s.role = "Auto"
+      let result = await ask(
+        "What exact literal string does mode() return? Reply only with the string.", "repo_live")
+      check(
+        result.answer.lowercased().contains("amber")
+          && s.repositoryEvidence[result.id]?.contains("delivery.py") == true,
+        "repository received and used")
+    }
+    let saved = try! String(contentsOf: s.stored, encoding: .utf8)
+    check(!saved.contains("snapshot-only canary"), "source omitted from stored snapshot")
+    s.choose(nil)
+    check(
+      s.repository == nil && s.repositoryEvidence.isEmpty && s.learning == "Guided",
+      "scope and preference survived switch")
+    s.release()
+    report("complete")
+    NSApp.terminate(nil)
+    return
+  }
   if CommandLine.arguments.contains("--references") {
     s.choose(nil)
     s.role = "Find docs"
