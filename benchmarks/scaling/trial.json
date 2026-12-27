@@ -1,0 +1,72 @@
+{
+  "approval_ceiling_usd": "8.50",
+  "scoped_overhead_reserve_usd": "0.25",
+  "contingency_usd": "1.48",
+  "image": "ghcr.io/ggml-org/llama.cpp@sha256:2cd6c37d55d7276e52bac450519d26490d0b074020cc1b9c56c4079bf292981a",
+  "llama": "b13728",
+  "provider": "runpod-secure-on-demand",
+  "gpu": [
+    {
+      "id": "gpu48",
+      "type": "NVIDIA L40S",
+      "vram_gb": 48,
+      "listed_hour": "1.09",
+      "max_hour": "1.20",
+      "minutes": 75,
+      "disk_gb": 60,
+      "model": "Qwen4-35B-A3B-Q4_K_M",
+      "artifacts": [
+        {
+          "name": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+          "bytes": 10948032,
+          "digest": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+          "url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+        },
+        {
+          "name": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+          "bytes": 27989660224,
+          "digest": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+          "url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf"
+        },
+        {
+          "name": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+          "bytes": 4897230240,
+          "digest": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7",
+          "url": "https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF/resolve/3491e7cd686ae33d406931faf76db98fc6cb9c06/Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf"
+        }
+      ]
+    },
+    {
+      "id": "gpu80",
+      "type": "NVIDIA H100 PCIe",
+      "vram_gb": 80,
+      "listed_hour": "2.89",
+      "max_hour": "3.00",
+      "minutes": 90,
+      "disk_gb": 90,
+      "model": "GPT-OSS-120B-MXFP4",
+      "artifacts": [
+        {
+          "bytes": 63387346208,
+          "digest": "582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d",
+          "url": "https://huggingface.co/ggml-org/gpt-oss-120b-GGUF/resolve/f59990363fbbb67f01bce03e5e7bf0929e3e320b/gpt-oss-120b-MXFP4.gguf",
+          "name": "gpt-oss-120b-MXFP4.gguf"
+        }
+      ]
+    }
+  ],
+  "claude": [
+    {
+      "id": "sonnet",
+      "model": "claude-sonnet-5-6",
+      "input_mtok": "2",
+      "output_mtok": "10"
+    },
+    {
+      "id": "opus",
+      "model": "claude-opus-5-6",
+      "input_mtok": "4",
+      "output_mtok": "20"
+    }
+  ]
+}
