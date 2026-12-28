@@ -90,6 +90,16 @@ class DeepRouting(unittest.TestCase):
             }))
             with patch.object(worker, "__file__", str(root / "worker.py")):
                 self.assertTrue(worker.verified_inkling(root))
+                receipt_file = root / "verified-inkling.json"
+                receipt = json.loads(receipt_file.read_text())
+                receipt["profile"] = "inkling-b13723-24-q8-b256"
+                receipt_file.write_text(json.dumps(receipt))
+                self.assertTrue(worker.verified_inkling(root))
+                receipt["profile"] = "arbitrary"
+                receipt_file.write_text(json.dumps(receipt))
+                self.assertFalse(worker.verified_inkling(root))
+                receipt["profile"] = "inkling-b13723-24-q8"
+                receipt_file.write_text(json.dumps(receipt))
                 older = root / "moved.gguf"
                 weight.rename(older)
                 weight.symlink_to(older)

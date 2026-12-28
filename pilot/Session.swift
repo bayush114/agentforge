@@ -135,6 +135,11 @@ func checkThermalBudget() -> Bool {
   private var healthPending = false
   private var requestID = UUID()
   var firstVisible: Double?
+  #if SMOKE
+    var sampleCount: Int?
+    var promptCount: Int?
+    var readyElapsed: Double?
+  #endif
   var current: Conversation? { chats.first { $0.id == selected } }
   var index: Int? { chats.firstIndex { $0.id == selected } }
   static let learningModes = ["Standard", "Guided", "Concise"]
@@ -390,6 +395,11 @@ func checkThermalBudget() -> Bool {
     turnLimit = modelID == "inkling" ? 420 : 120
     fallbackClock = nil
     firstVisible = nil
+    #if SMOKE
+      sampleCount = nil
+      promptCount = nil
+      readyElapsed = nil
+    #endif
     status = "Selecting local model…"
     pending = req
     switching = false
@@ -513,6 +523,10 @@ func checkThermalBudget() -> Bool {
     }
     if r["progress"] != nil { progressClock = ProcessInfo.processInfo.systemUptime }
     if r["ready"] != nil {
+      #if SMOKE
+        promptCount = r["prompt"] as? Int
+        readyElapsed = Date().timeIntervalSince(started)
+      #endif
       resident = chats[i].turns[j].model
       status = modelID == "inkling" ? "Preparing Inkling’s reply…"
         : resident.contains("GPT-OSS") ? "Reasoning locally…" : "Generating locally…"
@@ -535,6 +549,9 @@ func checkThermalBudget() -> Bool {
       chats[i].turns[j].answer += delta
     }
     if r["done"] != nil {
+      #if SMOKE
+        sampleCount = r["count"] as? Int
+      #endif
       if let citations = r["citations"] as? String {
         chats[i].turns[j].note = [chats[i].turns[j].note, citations].filter { !$0.isEmpty }
           .joined(separator: " · ")
@@ -552,7 +569,9 @@ func checkThermalBudget() -> Bool {
       chats[i].turns[j].complete = !limited && firstVisible != nil
       if limited { notice = "Generation limit reached. Ask for a shorter answer." }
       if firstVisible == nil {
-        notice = "No visible response. Try a shorter request or select a different local model."
+        notice = r["no_visible"] as? String == "length"
+          ? "The model used its generation limit before producing an answer. Reuse the question or choose another local model."
+          : "The model stopped before producing a visible answer. Reuse the question or choose another local model."
       }
       status = "Ready"
       busy = false

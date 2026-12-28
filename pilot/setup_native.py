@@ -48,13 +48,13 @@ def obtain(name, source, offline):
     return path
 
 
-def stamp_inkling(target):
+def stamp_inkling(target, prefill_batch=128):
     bridge = target / "inference.dylib"
     subprocess.run(["/usr/bin/codesign", "--sign", "-", "--timestamp=none", str(bridge)], check=True)
     subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(bridge)], check=True)
     weight = (target / "inkling.gguf").stat()
     receipt = {
-        "profile": "inkling-b13723-24-q8",
+        "profile": "inkling-b13723-24-q8" + ("-b256" if prefill_batch == 256 else ""),
         "sha256": LOCK["inkling.gguf"]["sha256"],
         "bytes": weight.st_size,
         "device": weight.st_dev,
@@ -71,10 +71,13 @@ def main():
     )
     cli.add_argument("--output", type=Path)
     cli.add_argument("--offline-source", type=Path)
+    cli.add_argument("--inkling-prefill-batch", type=int, choices=(128, 256), default=128)
     args = cli.parse_args()
     deep = args.models == ["inkling"]
     if "inkling" in args.models and not deep:
         cli.error("Install Inkling separately from the ordinary runtime.")
+    if not deep and args.inkling_prefill_batch != 128:
+        cli.error("The experimental batch is specific to Inkling.")
     output = args.output or (DEFAULT.with_name("deep-inkling") if deep else DEFAULT)
     if output.exists():
         raise SystemExit(
@@ -113,7 +116,9 @@ def main():
                 "-O2",
                 "-std=c++17",
                 "-dynamiclib",
-                *(["-DFORGE_GPU_LAYERS=24"] if deep else []),
+                *([
+                    "-DFORGE_GPU_LAYERS=24", f"-DFORGE_PREFILL_BATCH={args.inkling_prefill_batch}",
+                ] if deep else []),
                 "-Wl,-install_name,@rpath/inference.dylib",
                 "-I" + str(source / "include"),
                 "-L" + str(binary),
@@ -128,7 +133,7 @@ def main():
             check=True,
         )
         if deep:
-            stamp_inkling(target)
+            stamp_inkling(target, args.inkling_prefill_batch)
         target.rename(output)
 
 

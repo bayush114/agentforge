@@ -1,5 +1,6 @@
 """Single-user, pipe-only inference. No endpoint, tools, auto-download or chat store."""
 
+import ast
 import json
 import os
 import re
@@ -73,8 +74,11 @@ def verified_inkling(directory):
         info = weight.stat()
         installed_pin = json.loads(receipt.read_text())
         pin = json.loads(Path(__file__).with_name("native.lock.json").read_text())[INKLING[1]]
+        profile = installed_pin.get("profile") if isinstance(installed_pin, dict) else None
+        if profile not in {"inkling-b13723-24-q8", "inkling-b13723-24-q8-b256"}:
+            return False
         return installed_pin == {
-            "profile": "inkling-b13723-24-q8",
+            "profile": profile,
             "sha256": pin["sha256"],
             "bytes": pin["bytes"],
             "device": info.st_dev,
@@ -251,6 +255,37 @@ def excerpts(text, query, budget=9000):
     return "\n".join(selected[i] for i in sorted(selected)), clipped
 
 
+CODE_ARTIFACT = re.compile(
+    r"\b(?:return|output|give|provide|answer|write|implement)\b", re.IGNORECASE
+)
+FENCE_REQUEST = re.compile(r"\b(?:fenced|code block|backticks)\b", re.IGNORECASE)
+NO_CALLS = re.compile(
+    r"\b(?:no|avoid|without)\s+(?:(?:built[- ]?in|function|method)\s+)?calls\b", re.IGNORECASE
+)
+PYTHON_BLOCK = re.compile(r"\s*```(?:python|py)[ \t]*\n(.+?)\n```\s*", re.IGNORECASE | re.DOTALL)
+
+
+def code_artifact(question):
+    return bool(CODE_ARTIFACT.search(question) and FENCE_REQUEST.search(question))
+
+
+def no_call_python(question):
+    return bool(re.search(r"\bpython\b", question, re.IGNORECASE) and NO_CALLS.search(question))
+
+
+def audit_no_calls(answer):
+    block = PYTHON_BLOCK.fullmatch(answer)
+    if not block or len(block[1]) > 6000:
+        return "No-calls constraint could not be checked on this reply."
+    try:
+        tree = ast.parse(block[1])
+    except (SyntaxError, ValueError, RecursionError):
+        return "No-calls constraint could not be checked on this reply."
+    if any(isinstance(node, ast.Call) for node in ast.walk(tree)):
+        return "This reply contains calls even though the request forbids them."
+    return "Syntax check found no Python calls. Behavior has not been tested."
+
+
 def can_use_short_prompt(req):
     return (
         not (req.get("document") or req.get("history") or req.get("style"))
@@ -269,6 +304,7 @@ def prepare(
     reference_lines=None,
     repo_files=None,
     repo_lines=None,
+    domain=None,
 ):
     task = safe_text(req["question"])
     doc = req.get("document", "")
@@ -277,6 +313,20 @@ def prepare(
     system = BASE + " " + ROLES[role][1]
     if direct and can_use_short_prompt(req):
         system = PLAIN
+    if role == "Code" and code_artifact(req["question"]):
+        system += (
+            " The user requests a source artifact. Keep deliberation brief and put the usable"
+            " source in your final answer. Follow the requested fence and omit any explanation"
+            " when the user asks for code only. Do not substitute a description or simulated execution."
+        )
+    if role == "Code" and no_call_python(req["question"]):
+        system += (
+            " No-call constraints apply to every Python invocation, including builtins such"
+            " as len() and range(). Iterate directly over collections when useful and carry"
+            " state in local variables. Review the source for parentheses that invoke functions."
+        )
+    if domain and domain.context:
+        system += f" Interpret “{domain.term}” in the context of {domain.context}."
     if style:
         system += "\nOptional presentation preference only: " + style
     learning = conversation.STYLES.get(req.get("learning"))
@@ -451,6 +501,17 @@ def main(factory=provider_for):
                 and not req.get("style")
             )
             data = conversation.files(req)
+            domain = None
+            if req.get("model", "Auto") == "Auto":
+                domain = routing.definition_context(req["question"], req.get("history") or [], data)
+                if domain and domain.options:
+                    emit(
+                        role="Clarification", model="Local routing", model_id="clarify",
+                        route_reason="The term has several plausible meanings.", checked=True,
+                    )
+                    emit(delta=domain.clarification)
+                    emit(done=True, count=0, seconds=0.0, limit=False)
+                    continue
             spec = contract(req["question"])
             receipt = witness(req)
             check = (
@@ -505,6 +566,7 @@ def main(factory=provider_for):
                 reference_lines=reference_lines,
                 repo_files=data,
                 repo_lines=repo_lines,
+                domain=domain,
             )
             if spec:
                 note = " · ".join(filter(None, (note, "Checking requested JSON")))
@@ -524,13 +586,16 @@ def main(factory=provider_for):
             reason = None
             buffered = []
             audit = bool(source_lines or data) or req.get("reference_notes")
+            check_calls = role == "Code" and no_call_python(req["question"])
             next_progress = 1
+            visible = False
             for piece, reason, count in provider.stream(tokens):
                 if key == routing.DEEP and count >= next_progress:
                     emit(progress=count)
                     next_progress = count + 8
                 if piece:
-                    if spec or audit:
+                    visible |= bool(piece.strip())
+                    if spec or audit or check_calls:
                         buffered.append(piece)
                     if not spec:
                         emit(delta=piece)
@@ -546,7 +611,7 @@ def main(factory=provider_for):
                     emit(delta=answer)
                 format_status = {"format": status}
             citations = ""
-            if audit and reason == "stop":
+            if (audit or check_calls) and reason == "stop":
                 answer = "".join(buffered)
                 citations = " · ".join(
                     filter(
@@ -559,6 +624,7 @@ def main(factory=provider_for):
                             references.audit(answer, reference_lines)
                             if req.get("reference_notes")
                             else "",
+                            audit_no_calls(answer) if check_calls else "",
                         ),
                     )
                 )
@@ -567,6 +633,7 @@ def main(factory=provider_for):
                 count=count,
                 seconds=round(time.monotonic() - start, 2),
                 limit=reason == "length",
+                **({"no_visible": "length" if reason == "length" else "stop"} if not visible else {}),
                 **({"citations": citations} if citations else {}),
                 **format_status,
             )

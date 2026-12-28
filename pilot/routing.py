@@ -1,6 +1,7 @@
 """Deterministic, local Deep Routing. Inspect user questions, never source text or replies."""
 
 import re
+from dataclasses import dataclass
 
 DEEP = "inkling"
 GPT = "oss-native"
@@ -30,6 +31,82 @@ RISK = re.compile(
 )
 DESIGN = re.compile(r"\b(?:design|architect\w*|migration|derive a protocol|safe protocol)\b")
 FOLLOW = re.compile(r"^\s*(?:and\b|what about\b|why not\b|if\b|suppose\b|could (?:we|i)\b)")
+
+
+# A bounded glossary of overlapping terms. Evidence is lexical and never instructions.
+DEFINITIONS = re.compile(
+    r"\b(?:define|what (?:is|are|does)|what['’]?s|meaning of|explain(?: what)?)\s+"
+    r"(?:the\s+|an?\s+)?",
+    re.IGNORECASE,
+)
+DOMAINS = {
+    "circuit breaker": {
+        "software reliability": r"\b(?:service|microservice|dependency|request|retry|endpoint|http|resilien\w*|software|circuit[- ]breaking)\b",
+        "electrical protection": r"\b(?:electri\w*|fuse|panel|voltage|amp\w*|wire|overcurrent|appliance)\b",
+    },
+    "proxy": {
+        "networking": r"\b(?:forward|reverse|http|traffic|gateway|request|client|server|network\w*)\b",
+        "representation or voting": r"\b(?:vote|voting|represent\w*|shareholder|delegate|meeting|ballot)\b",
+    },
+    "closure": {
+        "programming": r"\b(?:function|lexical|binding|variable|javascript|typescript|scope|programming|capture)\b",
+        "project close-out": r"\b(?:project|stakeholder|hand.?off|deliverable|retrospective|acceptance)\b",
+        "mathematics": r"\b(?:set|algebra|topolog\w*|operator|subset|relation)\b",
+    },
+    "grounding": {
+        "AI and evidence": r"\b(?:llm|citations?|retrieval|language model|ai|source|evidence)\b",
+        "electrical safety": r"\b(?:electri\w*|earth|voltage|wiring|chassis|outlet|bonding)\b",
+    },
+    "port": {
+        "computing": r"\b(?:tcp|udp|listener|socket|network\w*|usb|connector|server|device|firewall)\b",
+        "shipping": r"\b(?:ship|dock|harbor|cargo|terminal|vessel|maritime)\b",
+    },
+}
+
+@dataclass(frozen=True)
+class Domain:
+    term: str
+    context: str = ""
+    options: tuple[str, ...] = ()
+
+    @property
+    def clarification(self):
+        options = ", ".join(self.options[:-1]) + " or " + self.options[-1]
+        return f"Which context do you mean by “{self.term}”? I can explain it in {options}."
+
+
+def definition_context(question, history=(), repository=None):
+    if len(question) > 360:
+        return None
+    text = question.lower()
+    for term, contexts in DOMAINS.items():
+        if not any(
+            re.match(re.escape(term) + r"\b", text[match.end():])
+            for match in DEFINITIONS.finditer(text)
+        ):
+            continue
+        def matches(value):
+            return [label for label, signal in contexts.items() if re.search(signal, value)]
+
+        explicit = matches(text)
+        if len(explicit) == 1:
+            return Domain(term, explicit[0])
+        if len(explicit) > 1 and re.search(r"\b(?:and|both|compare|versus|vs)\b", text):
+            return None
+        if not explicit:
+            earlier = " ".join(
+                pair[0][:600].lower() for pair in history[-2:]
+                if isinstance(pair, list) and pair and isinstance(pair[0], str)
+            )
+            observed = matches(earlier)
+            if not observed and repository:
+                # Filenames only supply weak context and never override an ambiguous user history.
+                names = " ".join(re.sub(r"[^a-z]+", " ", name.lower()) for name in repository)
+                observed = matches(names)
+            if len(observed) == 1:
+                return Domain(term, observed[0])
+        return Domain(term, options=tuple(contexts))
+    return None
 
 
 def clarify(question):
