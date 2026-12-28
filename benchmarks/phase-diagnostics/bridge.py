@@ -7,7 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def instrument(source):
+def instrument(source, dense_gpu_layers=28):
+    if dense_gpu_layers not in (28, 44):
+        raise ValueError("Only the two measured dense GPU placements are supported")
     edits = (
         ("int position;", """int position;
 using PhaseCallback = void (*)(const char *);
@@ -25,7 +27,10 @@ int forge_marker(const char *text, int size) {
         ("    llama_backend_init();", """    phase("backend_start");
     llama_backend_init();
     phase("backend_done");"""),
-        ("    opts.n_gpu_layers = -1;", "    opts.n_gpu_layers = cpu_experts ? 24 : 28;"),
+        (
+            "    opts.n_gpu_layers = -1;",
+            f"    opts.n_gpu_layers = cpu_experts ? 24 : {dense_gpu_layers};",
+        ),
         ("    model = llama_model_load_from_file(path, opts);", """    phase("weights_start");
     model = llama_model_load_from_file(path, opts);
     phase("weights_done");"""),
@@ -49,11 +54,12 @@ int forge_marker(const char *text, int size) {
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument("output", type=Path)
+    cli.add_argument("--dense-gpu-layers", type=int, choices=(28, 44), default=28)
     opts = cli.parse_args()
     os.umask(0o077)
     source = (ROOT / "pilot/inference.cpp").read_text()
     with opts.output.open("x") as out:
-        out.write(instrument(source))
+        out.write(instrument(source, opts.dense_gpu_layers))
 
 
 if __name__ == "__main__":

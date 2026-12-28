@@ -1,8 +1,12 @@
 """Model-count diagnostics for one disposable pinned GGUF worker."""
 
 import ctypes
+import json
 import sys
 from pathlib import Path
+
+if __name__ == "__main__":
+    print(json.dumps({"phase": "python_ready"}), flush=True)
 
 CODE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE))
@@ -30,6 +34,7 @@ class ObservedChannel(TextChannel):
 
 class ObservedTrial(GgufTrial):
     def __init__(self, profile, brief):
+        base_worker.emit(phase="bridge_open_start")
         library = ctypes.CDLL(str(CODE / "trial-engine/inference.dylib"))
         self.callback = CALLBACK(lambda name: base_worker.emit(phase=name.decode("ascii")))
         library.forge_phase_hook.argtypes = [CALLBACK]

@@ -49,6 +49,7 @@ class PhaseDiagnostics(unittest.TestCase):
         base = (ROOT / "pilot/inference.cpp").read_text()
         after = generate(base)
         self.assertIn("cpu_experts ? 24 : 28", after)
+        self.assertIn("cpu_experts ? 24 : 44", generate(base, 44))
         self.assertIn("n_threads = config.n_threads_batch = 4", after)
         self.assertIn('phase("prefill_done")', after)
         with self.assertRaises(ValueError):

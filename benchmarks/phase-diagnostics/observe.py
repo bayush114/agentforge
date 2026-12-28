@@ -22,7 +22,8 @@ FIRST_DEADLINE = 420
 WARM_DEADLINE = 180
 IDLE_DEADLINE = 115
 KNOWN_PHASES = {
-    "bridge_ready", "backend_start", "backend_done", "weights_start",
+    "python_ready", "bridge_open_start", "bridge_ready",
+    "backend_start", "backend_done", "weights_start",
     "weights_done", "context_start", "context_done", "vocab_ready", "metal_library_compiled",
     "template_start", "template_done", "prefill_start",
     "prefill_batch", "prefill_done", "markers", "final_channel_open", "final_channel_closed",

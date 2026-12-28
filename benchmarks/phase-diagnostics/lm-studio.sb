@@ -1,0 +1,21 @@
+(version 1)
+(allow default)
+(deny network*)
+(deny file-read-data)
+(allow file-read-data
+  (literal "/") (subpath "/System") (subpath "/usr") (subpath "/dev")
+  (subpath "/Library/Fonts") (subpath "/Library/Preferences")
+  (subpath "/private/var/db/dyld") (subpath "/private/etc")
+  (subpath (param "APP")) (subpath (param "HOME")))
+(deny file-write*)
+(allow file-write* (subpath (param "HOME")))
+(deny process-exec)
+(allow process-exec (subpath (param "APP")))
+(deny mach-lookup
+  (global-name "com.apple.securityd") (global-name "com.apple.secd")
+  (global-name "com.apple.security.agent") (global-name "com.apple.accountsd")
+  (global-name "com.apple.akd") (global-name "com.apple.pboard"))
+
+; Chromium requires a singleton socket. Only this process's private scratch is visible.
+(allow network-bind network-inbound (local unix-socket (subpath (string-append (param "HOME") "/tmp"))))
+(allow network-outbound (remote unix-socket (subpath (string-append (param "HOME") "/tmp"))))
