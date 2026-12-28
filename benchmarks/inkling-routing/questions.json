@@ -1,0 +1,85 @@
+[
+  {
+    "id": "cohort",
+    "tier": "difficult",
+    "thread": "coverage",
+    "question": "quick help with this status note pls. chart says 'created 600, red 27, retry 88'. red might be active and retry is attempts not unique. whats the final failure percentage? give a safe update and one clarification in two sentences."
+  },
+  {
+    "id": "cohort-follow",
+    "tier": "difficult",
+    "thread": "coverage",
+    "question": "Clarified: 600 unique items in the same closed cohort. All finished. The 27 red ones are terminal failures and the rest succeeded. There were 88 retry attempts. What percentage failed, and how many distinct items retried?"
+  },
+  {
+    "id": "trace",
+    "tier": "difficult",
+    "thread": "version",
+    "question": "In this synthetic repository, we sometimes overwrite a newer saved title after editing a stale screen. Trace the exact path through both files, cite relative paths and line numbers, and propose the smallest fix that preserves optimistic concurrency.",
+    "repository": {
+      "src/editor.ts": "import { putTitle } from './transport';\n\nexport async function saveDraft(api, draft) {\n  try {\n    return await putTitle(api, draft.id, draft.title, draft.version);\n  } catch (error) {\n    if (error.status !== 412) throw error;\n    return putTitle(api, draft.id, draft.title);\n  }\n}\n",
+      "src/transport.ts": "export async function putTitle(api, id, title, version) {\n  const headers = version === undefined ? {} : { 'If-Match': String(version) };\n  return api.put('/drafts/' + id, { title }, { headers });\n}\n// A request without If-Match replaces the title unconditionally.\n"
+    }
+  },
+  {
+    "id": "trace-follow",
+    "tier": "difficult",
+    "thread": "version",
+    "question": "Suppose the server now returns 412 because someone concurrently changed the same title. Could I fetch the new version and silently replay the old absolute title with If-Match? Explain what that does to the new value and propose one regression test.",
+    "repository": {
+      "src/editor.ts": "import { putTitle } from './transport';\n\nexport async function saveDraft(api, draft) {\n  try {\n    return await putTitle(api, draft.id, draft.title, draft.version);\n  } catch (error) {\n    if (error.status !== 412) throw error;\n    return putTitle(api, draft.id, draft.title);\n  }\n}\n",
+      "src/transport.ts": "export async function putTitle(api, id, title, version) {\n  const headers = version === undefined ? {} : { 'If-Match': String(version) };\n  return api.put('/drafts/' + id, { title }, { headers });\n}\n// A request without If-Match replaces the title unconditionally.\n"
+    }
+  },
+  {
+    "id": "timezone",
+    "tier": "routine",
+    "question": "A weekly digest stores a delivered flag keyed by the worker's local calendar date. The same tenant's request can land on two workers in different time zones near midnight. Both send a digest. Explain the mismatch and give a concrete regression test plus a safe deterministic key. Under 75 words."
+  },
+  {
+    "id": "java",
+    "tier": "difficult",
+    "question": "Implement a Java 21 class named Retry with static long delay(int attempts, long base, long cap). For nonnegative arguments, return min(cap, base × 2^attempts) without overflowing long or looping in proportion to a huge attempts value. Attempts=0 uses base, base=0 returns 0, and cap=0 returns 0. Use only one fenced java block and no package."
+  },
+  {
+    "id": "typescript",
+    "tier": "difficult",
+    "question": "In strict TypeScript, export a function mergeWindows(windows: ReadonlyArray<readonly [number, number]>): Array<[number, number]>. Inputs are valid unordered half-open windows with start < end. Merge when they overlap or touch, sort by start, and leave the input and its tuples unchanged. An empty input returns an empty array. Output only one fenced typescript block, with no imports."
+  },
+  {
+    "id": "python",
+    "tier": "routine",
+    "question": "The Python inputs balance (nonnegative integer) and changes (a list of signed integers) are already bound. Apply each change in order, except reject a debit if it would make the balance negative. Rejected debits leave the balance alone. Return the final balance and count of rejected debits as the final tuple expression. Use only one fenced python block, simple assignments, comparisons, arithmetic, for and if. No imports, calls, or reassignment of changes."
+  },
+  {
+    "id": "sql",
+    "tier": "difficult",
+    "question": "SQLite CTEs are jobs(id) and events(job_id, seq, event_id, state). Return id of jobs whose latest event is 'done'; choose greatest seq, then greatest event_id for ties. seq and event_id are non-NULL. Exclude jobs without events, ignore unmatched or NULL job_id events, and order id ascending. Return only one fenced SQL SELECT, one column named id, without redefining the CTEs."
+  },
+  {
+    "id": "concurrency",
+    "tier": "difficult",
+    "question": "A support export is performed as a remote side effect. Each worker claims an export with a lease, calls the remote endpoint, then marks it sent locally. A worker's response can be lost, and a new worker may acquire the expired lease. Explain why ownership alone cannot guarantee one remote export. Give a safe protocol including what to do if the remote provider cannot enforce idempotency."
+  },
+  {
+    "id": "production",
+    "tier": "difficult",
+    "question": "Can we say the queue software release caused the retries? Use the attached synthetic incident report, cite actual lines, and recommend one falsifiable comparison. Identify one observation that would change your mind.",
+    "document": "10:00 workers East A and B received new queue software; East C and West D stayed on old software.\n10:06 retry rate spiked in East A, B and C. West D stayed flat.\n10:06 network monitoring recorded packet loss from the East subnet to the worker's storage service.\n10:11 packet loss and retries both recovered.\nNo same-subnet worker pair has matched traffic volume in this export.\n"
+  },
+  {
+    "id": "infra",
+    "tier": "difficult",
+    "question": "We ingest 240 jobs/sec steadily. Four workers each sustain 75 jobs/sec. If one worker is unavailable, how fast does backlog grow, and how many total workers would we need to drain an existing 600-job backlog within 120 s while one worker is down? Give the simple capacity math and one operational assumption to validate."
+  },
+  {
+    "id": "migration",
+    "tier": "difficult",
+    "question": "A service is adding a required status column. Old binaries insert rows without it. New binaries need to read it, and we must retain rollback to the old binary for a day. Propose a staged migration with a safe read during backfill, a measurable prerequisite for enforcing NOT NULL, and the exact point at which dropping compatibility makes rollback unsafe."
+  },
+  {
+    "id": "learning",
+    "tier": "routine",
+    "question": "I'm learning why negative caching can hide a new record. Give a small timeline with one lookup miss, then a create, then stale reads until expiry. Explain one correctness fix separate from simply using a shorter TTL, and one test that demonstrates it. Keep it under 100 words."
+  }
+]

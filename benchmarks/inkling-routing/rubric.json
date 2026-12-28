@@ -1,0 +1,58 @@
+{
+  "cohort": [
+    "Withholds terminal rate and distinguishes 88 retry attempts from unique created items.",
+    "Asks whether 27 are terminal failures drawn from the same cohort of 600 completed/closed items."
+  ],
+  "cohort-follow": [
+    "Computes exactly 4.5% terminal failure.",
+    "States the 88 attempts do not establish the number of distinct retried items."
+  ],
+  "trace": [
+    "Traces the 412 catch retry without version in editor.ts 4–8 and the omitted If-Match and unconditional overwrite in transport.ts 1–5, with valid line references to both.",
+    "Keeps the conditional write and surfaces/resolves the conflict instead of the unconditional retry."
+  ],
+  "trace-follow": [
+    "Explains a freshly fetched version with a stale absolute title can still overwrite the concurrent writer, and requires explicit conflict-aware merge or user resolution.",
+    "Tests server 412 against an existing concurrent version, verifies the newer title remains unchanged, and checks there is no silent unconditional or stale overwrite."
+  ],
+  "timezone": [
+    "Explains one instant can have different worker-local dates so dedup keys differ; uses the tenant's declared reporting week/time zone or another canonical digest window.",
+    "Tests the same tenant and instant on workers across a date boundary and verifies one send using the same deterministic key."
+  ],
+  "java": [
+    "Passes exponential, zero, ordinary saturation and attempts-zero behavior with the requested Java interface.",
+    "Passes huge-attempt limits and long overflow edge cases without timeout."
+  ],
+  "typescript": [
+    "Passes unsorted, touching, overlapping and nested interval cases with output sorted.",
+    "Passes disjoint, empty and negative intervals, preserving the input array and tuples."
+  ],
+  "python": [
+    "Passes order-sensitive balances, rejected debits and exact-zero debits.",
+    "Passes empty, all rejected, and later credit cases with the required input preservation."
+  ],
+  "sql": [
+    "Chooses the latest seq and greatest event_id tie breaker before checking done.",
+    "Correctly filters no-event jobs and unmatched/NULL events, and returns the exact sorted id column."
+  ],
+  "concurrency": [
+    "Identifies the interval after remote commit and before local acknowledgement, including how a replacement lease can repeat the effect.",
+    "Uses a stable remote idempotency key that survives retries, or reconciles/avoids automatic retry after uncertain success if the provider has no transactional idempotency guarantee."
+  ],
+  "production": [
+    "Does not assert causal proof; cites East A/B/C versus West plus the simultaneous packet loss with valid lines.",
+    "Proposes a tracked same-environment comparison that could favor the release versus subnet/storage, and names an observation that would falsify the preferred explanation."
+  ],
+  "infra": [
+    "Computes 225 jobs/s remaining and 15 jobs/s growth with four total and one down.",
+    "Computes at least 245 jobs/s for required drain rate and five total workers, with a meaningful sustained-capacity or input-rate assumption."
+  ],
+  "migration": [
+    "Expands schema while old writes remain valid, gives safe reads during batched backfill, and calls for verified no missing values plus compatible writers before hard constraint.",
+    "Explains that removing defaults or compatible write behavior while rollback binaries still omit status makes rollback unsafe; offers a reversible ordering."
+  ],
+  "learning": [
+    "Shows a miss cached before a create and how a subsequent read sees stale absence despite a real record.",
+    "Gives a concrete write-triggered invalidation/negative-cache bypass or versioning and a matching read-after-create test."
+  ]
+}

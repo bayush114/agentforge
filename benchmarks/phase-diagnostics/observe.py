@@ -158,15 +158,9 @@ def turn(proc, inbox, case, history, first, initial_swap, instrumented):
     return row
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("bundle", type=Path)
-    parser.add_argument("--screen", action="store_true")
-    parser.add_argument("--instrumented", action="store_true")
-    parser.add_argument("--diagnostics", required=True, type=Path)
-    opts = parser.parse_args()
+def run(bundle, turns, instrumented, diagnostics, *, continue_on_length=False):
     os.umask(0o077)
-    args, cwd, env = worker_launch(opts.bundle)
+    args, cwd, env = worker_launch(bundle)
     initial_level, initial_swap = memory()
     if initial_level != 1 or not acceptable_thermal_status(thermal()):
         raise SystemExit("Resource guard before worker launch")
@@ -174,7 +168,7 @@ def main():
     failure = None
     launch = monotonic()
     with (
-        opts.diagnostics.open("x") as diagnostic,
+        diagnostics.open("x") as diagnostic,
         subprocess.Popen(
             args, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True,
@@ -200,11 +194,13 @@ def main():
         native_reader = Thread(target=receive_native, daemon=True)
         native_reader.start()
         try:
-            for i, case in enumerate(cases(opts.screen)):
+            for i, case in enumerate(turns):
                 thread = case.get("thread")
                 history = histories.setdefault(thread, []) if thread else []
-                row = turn(proc, inbox, case, history, i == 0, initial_swap, opts.instrumented)
+                row = turn(proc, inbox, case, history, i == 0, initial_swap, instrumented)
                 print_row(row)
+                if continue_on_length and row["stop"] == "length":
+                    continue
                 if row["stop"] != "complete" or not row["answer"].strip():
                     failure = f"Stopped at {case['id']} ({row['stop']}, {row['observed_tokens']} sampled tokens)"
                     break
@@ -225,6 +221,16 @@ def main():
             )
     if failure:
         raise SystemExit(failure)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("bundle", type=Path)
+    parser.add_argument("--screen", action="store_true")
+    parser.add_argument("--instrumented", action="store_true")
+    parser.add_argument("--diagnostics", required=True, type=Path)
+    opts = parser.parse_args()
+    run(opts.bundle, cases(opts.screen), opts.instrumented, opts.diagnostics)
 
 
 if __name__ == "__main__":
