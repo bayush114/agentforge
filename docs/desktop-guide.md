@@ -18,6 +18,8 @@ If the optional Inkling runtime is installed, select **Deep Reasoning · Inkling
 
 Inkling can spend a minute or more before displaying text. The status line distinguishes switching, warming, reading context and generating. The worker is limited to 420 seconds on a cold turn and 180 seconds on a warm turn. **Stop** releases it and saves the question. A failed start can lead to one clearly labeled GPT-OSS attempt. A pressure stop, an elapsed deadline or a partially visible answer requires you to choose whether to retry.
 
+For terms that span multiple domains, include a few words of context such as “HTTP retries” or “electrical panel.” In the [routine reliability candidate](routine-reliability.md), Auto asks a brief question when it cannot choose among known meanings. Its code replies can also flag explicitly prohibited Python function calls or Boolean operators. Those syntax receipts are distinct from running a test.
+
 ## Get a checkable answer
 
 Start a **new conversation** with both selectors on **Auto**, no attachment and no style override. Try one example at a time, including the backticks around snippets.

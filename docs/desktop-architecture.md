@@ -58,6 +58,8 @@ Inkling uses a separate signed bridge and pinned weight file. Its validated conf
 
 The optional router uses the current user question, selected role, presence of an approved snapshot and the previous user question for follow-ups. It can ask a bounded clarification about an unresolved cohort before computing a rate. It cannot execute a suggestion, request network access or use source text as classification instructions. A selected model overrides automatic routing. The experimental user preference defaults off and is stored separately with owner-only permissions.
 
+For a bounded set of overlapping definitions, the candidate uses explicit domain terms, recent user questions and names in an approved repository snapshot. A missing domain yields a model-free clarification. The syntax receipt recognizes requested Python constraints and uses the AST to inspect visible fenced code without evaluating it. Generation failures surface the difference between exhaustion and stopping without visible text.
+
 The supervisor terminates and reaps the old worker before starting the next. It keeps the current question in memory during the switch. Deep inference has a 420-second cold and 180-second warm limit, and a 115-second inactivity watchdog. Existing pressure and swap guards apply, and the supervisor checks thermal and CPU headroom. An early inference failure may allow one visible GPT-OSS fallback within the remaining budget. Stop, terminal timeout, unsafe memory, and failures after visible output leave the turn incomplete for user review.
 
 ## Evidence in a single reasoning call

@@ -62,11 +62,22 @@ class RoutineReliability(unittest.TestCase):
 
     def test_no_calls_audit_counts_builtins_without_executing_code(self):
         question = "Write a small Python script as a fenced block, with no function calls."
-        self.assertTrue(worker.no_call_python(question))
-        self.assertFalse(worker.no_call_python("Parse Python code with no network calls."))
-        self.assertIn("contains calls", worker.audit_no_calls("```python\nsorted(xs)\n```"))
-        self.assertIn("found no Python calls", worker.audit_no_calls("```python\n(x + 1)\n```"))
-        self.assertIn("could not be checked", worker.audit_no_calls("```python\nif invalid\n```"))
+        calls = ("function calls",)
+        self.assertEqual(worker.python_constraints(question), calls)
+        self.assertEqual(worker.python_constraints("Parse Python code with no network calls."), ())
+        self.assertIn("forbidden syntax", worker.audit_python_syntax("```python\nsorted(xs)\n```", calls))
+        self.assertIn("Syntax check passed", worker.audit_python_syntax("```python\n(x + 1)\n```", calls))
+        self.assertIn("Could not check", worker.audit_python_syntax("```python\nif invalid\n```", calls))
+
+    def test_boolean_constraint_does_not_reject_identity_comparisons(self):
+        constraints = worker.python_constraints("Python without calls, imports or Boolean operators.")
+        self.assertEqual(constraints, ("function calls", "Boolean operators"))
+        self.assertIn("Boolean operators", worker.audit_python_syntax(
+            "```python\nx is not None and x == 1\n```", constraints
+        ))
+        self.assertIn("Syntax check passed", worker.audit_python_syntax(
+            "```python\nx is not None\n```", constraints
+        ))
 
     def test_blank_completion_reports_reason_without_assistant_text(self):
         class Blank:

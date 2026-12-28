@@ -1,0 +1,41 @@
+{
+  "installed_2_5_0": {
+    "stop": "length",
+    "generated_samples": 1536,
+    "prompt_samples": 160,
+    "elapsed_s": 82.813,
+    "first_visible_s": null,
+    "recognized_headers": {
+      "analysis": 1,
+      "final": 0
+    },
+    "peak_swap_growth_mib": 0.0
+  },
+  "candidate": {
+    "elapsed_s": 24.003173333359882,
+    "first_visible_s": 21.943347930908203,
+    "generated_samples": 181,
+    "visible": true,
+    "syntax_receipt": "This reply uses forbidden syntax (function calls).",
+    "strict_groups": [
+      0,
+      0
+    ],
+    "functional_checks_ignoring_forbidden_calls": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "clarification": {
+    "original_term": "circuit breaker",
+    "closed_choice": "clarified",
+    "scope_checks": [
+      "software reliability",
+      "electrical protection"
+    ],
+    "generated_samples": 0
+  }
+}

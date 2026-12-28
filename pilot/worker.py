@@ -262,6 +262,9 @@ FENCE_REQUEST = re.compile(r"\b(?:fenced|code block|backticks)\b", re.IGNORECASE
 NO_CALLS = re.compile(
     r"\b(?:no|avoid|without)\s+(?:(?:built[- ]?in|function|method)\s+)?calls\b", re.IGNORECASE
 )
+NO_BOOLEAN = re.compile(
+    r"\b(?:no|avoid|without)\s+[^.!?\n]{0,240}?\bboolean operators\b", re.IGNORECASE
+)
 PYTHON_BLOCK = re.compile(r"\s*```(?:python|py)[ \t]*\n(.+?)\n```\s*", re.IGNORECASE | re.DOTALL)
 
 
@@ -269,21 +272,33 @@ def code_artifact(question):
     return bool(CODE_ARTIFACT.search(question) and FENCE_REQUEST.search(question))
 
 
-def no_call_python(question):
-    return bool(re.search(r"\bpython\b", question, re.IGNORECASE) and NO_CALLS.search(question))
+def python_constraints(question):
+    if not re.search(r"\bpython\b", question, re.IGNORECASE):
+        return ()
+    constraints = []
+    if NO_CALLS.search(question):
+        constraints.append("function calls")
+    if NO_BOOLEAN.search(question):
+        constraints.append("Boolean operators")
+    return tuple(constraints)
 
 
-def audit_no_calls(answer):
+def audit_python_syntax(answer, constraints):
     block = PYTHON_BLOCK.fullmatch(answer)
     if not block or len(block[1]) > 6000:
-        return "No-calls constraint could not be checked on this reply."
+        return "Could not check the requested Python syntax restrictions on this reply."
     try:
         tree = ast.parse(block[1])
     except (SyntaxError, ValueError, RecursionError):
-        return "No-calls constraint could not be checked on this reply."
-    if any(isinstance(node, ast.Call) for node in ast.walk(tree)):
-        return "This reply contains calls even though the request forbids them."
-    return "Syntax check found no Python calls. Behavior has not been tested."
+        return "Could not check the requested Python syntax restrictions on this reply."
+    excluded = {"function calls": (ast.Call,), "Boolean operators": (ast.BoolOp, ast.Not)}
+    nodes = list(ast.walk(tree))
+    found = [
+        name for name in constraints if any(isinstance(node, excluded[name]) for node in nodes)
+    ]
+    if found:
+        return f"This reply uses forbidden syntax ({', '.join(found)})."
+    return f"Syntax check passed ({', '.join(constraints)}). Check behavior independently."
 
 
 def can_use_short_prompt(req):
@@ -319,11 +334,16 @@ def prepare(
             " source in your final answer. Follow the requested fence and omit any explanation"
             " when the user asks for code only. Do not substitute a description or simulated execution."
         )
-    if role == "Code" and no_call_python(req["question"]):
+    constraints = python_constraints(req["question"]) if role == "Code" else ()
+    if "function calls" in constraints:
         system += (
-            " No-call constraints apply to every Python invocation, including builtins such"
-            " as len() and range(). Iterate directly over collections when useful and carry"
-            " state in local variables. Review the source for parentheses that invoke functions."
+            " A no-call constraint applies to all Python invocations, including builtins."
+            " Use direct iteration and local variables if needed."
+        )
+    if "Boolean operators" in constraints:
+        system += (
+            " A no-Boolean-operators constraint excludes and/or/not. Use nested if statements"
+            " for multiple conditions. Identity comparisons such as is not remain comparisons."
         )
     if domain and domain.context:
         system += f" Interpret “{domain.term}” in the context of {domain.context}."
@@ -586,7 +606,7 @@ def main(factory=provider_for):
             reason = None
             buffered = []
             audit = bool(source_lines or data) or req.get("reference_notes")
-            check_calls = role == "Code" and no_call_python(req["question"])
+            syntax_checks = python_constraints(req["question"]) if role == "Code" else ()
             next_progress = 1
             visible = False
             for piece, reason, count in provider.stream(tokens):
@@ -595,7 +615,7 @@ def main(factory=provider_for):
                     next_progress = count + 8
                 if piece:
                     visible |= bool(piece.strip())
-                    if spec or audit or check_calls:
+                    if spec or audit or syntax_checks:
                         buffered.append(piece)
                     if not spec:
                         emit(delta=piece)
@@ -611,7 +631,7 @@ def main(factory=provider_for):
                     emit(delta=answer)
                 format_status = {"format": status}
             citations = ""
-            if (audit or check_calls) and reason == "stop":
+            if (audit or syntax_checks) and reason == "stop":
                 answer = "".join(buffered)
                 citations = " · ".join(
                     filter(
@@ -624,7 +644,7 @@ def main(factory=provider_for):
                             references.audit(answer, reference_lines)
                             if req.get("reference_notes")
                             else "",
-                            audit_no_calls(answer) if check_calls else "",
+                            audit_python_syntax(answer, syntax_checks) if syntax_checks else "",
                         ),
                     )
                 )
