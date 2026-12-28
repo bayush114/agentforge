@@ -20,7 +20,7 @@ case "${2:-}" in
   *) echo "Unknown build mode." >&2; exit 2 ;;
 esac
 swiftc -swift-version 5 -target "$(uname -m)-apple-macosx$minimum" pilot/App.swift pilot/Session.swift pilot/Repository.swift ${flags[@]+"${flags[@]}"} -o "$out/MacOS/AgentForge"
-cp pilot/{worker,checks,native,structured,grounding,references,conversation,routing}.py pilot/{reference_notes,native.lock}.json pilot/worker.sb "$out/Resources/pilot"
+cp pilot/{worker,checks,native,structured,grounding,references,conversation,routing,python_artifact}.py pilot/{reference_notes,native.lock}.json pilot/worker.sb "$out/Resources/pilot"
 cp agentforge/{__init__,model,evidence,retrieval}.py "$out/Resources/agentforge"
 swift pilot/Icon.swift "$work/mark.png"
 icons="$work/mark.iconset"

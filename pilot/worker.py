@@ -1,6 +1,5 @@
 """Single-user, pipe-only inference. No endpoint, tools, auto-download or chat store."""
 
-import ast
 import json
 import os
 import re
@@ -11,7 +10,7 @@ from typing import Protocol
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from agentforge.model import MODELS, LocalCoder
-from pilot import conversation, references, routing
+from pilot import conversation, python_artifact, references, routing
 from pilot.checks import inspect_request
 from pilot.grounding import citation_note, witness
 from pilot.structured import contract, normalize
@@ -259,46 +258,10 @@ CODE_ARTIFACT = re.compile(
     r"\b(?:return|output|give|provide|answer|write|implement)\b", re.IGNORECASE
 )
 FENCE_REQUEST = re.compile(r"\b(?:fenced|code block|backticks)\b", re.IGNORECASE)
-NO_CALLS = re.compile(
-    r"\b(?:no|avoid|without)\s+(?:(?:built[- ]?in|function|method)\s+)?calls\b", re.IGNORECASE
-)
-NO_BOOLEAN = re.compile(
-    r"\b(?:no|avoid|without)\s+[^.!?\n]{0,240}?\bboolean operators\b", re.IGNORECASE
-)
-PYTHON_BLOCK = re.compile(r"\s*```(?:python|py)[ \t]*\n(.+?)\n```\s*", re.IGNORECASE | re.DOTALL)
 
 
 def code_artifact(question):
     return bool(CODE_ARTIFACT.search(question) and FENCE_REQUEST.search(question))
-
-
-def python_constraints(question):
-    if not re.search(r"\bpython\b", question, re.IGNORECASE):
-        return ()
-    constraints = []
-    if NO_CALLS.search(question):
-        constraints.append("function calls")
-    if NO_BOOLEAN.search(question):
-        constraints.append("Boolean operators")
-    return tuple(constraints)
-
-
-def audit_python_syntax(answer, constraints):
-    block = PYTHON_BLOCK.fullmatch(answer)
-    if not block or len(block[1]) > 6000:
-        return "Could not check the requested Python syntax restrictions on this reply."
-    try:
-        tree = ast.parse(block[1])
-    except (SyntaxError, ValueError, RecursionError):
-        return "Could not check the requested Python syntax restrictions on this reply."
-    excluded = {"function calls": (ast.Call,), "Boolean operators": (ast.BoolOp, ast.Not)}
-    nodes = list(ast.walk(tree))
-    found = [
-        name for name in constraints if any(isinstance(node, excluded[name]) for node in nodes)
-    ]
-    if found:
-        return f"This reply uses forbidden syntax ({', '.join(found)})."
-    return f"Syntax check passed ({', '.join(constraints)}). Check behavior independently."
 
 
 def can_use_short_prompt(req):
@@ -320,8 +283,23 @@ def prepare(
     repo_files=None,
     repo_lines=None,
     domain=None,
+    restrictions=None,
+    correction=(),
 ):
     task = safe_text(req["question"])
+    if restrictions:
+        task += "\n\nSource requirements:\n" + restrictions.guidance()
+        if correction:
+            task += (
+                "\nThe earlier attempt failed validation (" + ", ".join(correction) + "). "
+                "Write a fresh implementation using variables and control flow that satisfy the requirements."
+            )
+            if "forbidden function calls" in correction:
+                task += (
+                    "\nPlan with these source forms: assign an expression to a local variable,"
+                    " loop over an existing iterable, compare values with if, and update local state."
+                    " Use grouping parentheses only where needed. Omit builtin and method invocations entirely."
+                )
     doc = req.get("document", "")
     history = req.get("history", [])
     style = safe_text(req.get("style", "")[:500])
@@ -333,17 +311,6 @@ def prepare(
             " The user requests a source artifact. Keep deliberation brief and put the usable"
             " source in your final answer. Follow the requested fence and omit any explanation"
             " when the user asks for code only. Do not substitute a description or simulated execution."
-        )
-    constraints = python_constraints(req["question"]) if role == "Code" else ()
-    if "function calls" in constraints:
-        system += (
-            " A no-call constraint applies to all Python invocations, including builtins."
-            " Use direct iteration and local variables if needed."
-        )
-    if "Boolean operators" in constraints:
-        system += (
-            " A no-Boolean-operators constraint excludes and/or/not. Use nested if statements"
-            " for multiple conditions. Identity comparisons such as is not remain comparisons."
         )
     if domain and domain.context:
         system += f" Interpret “{domain.term}” in the context of {domain.context}."
@@ -444,7 +411,7 @@ def prepare(
 
 class Provider(Protocol):
     def encode(self, messages): ...
-    def stream(self, tokens): ...
+    def stream(self, tokens, max_tokens=1536): ...
 
 
 class MLXProvider:
@@ -463,7 +430,7 @@ class MLXProvider:
             enable_thinking=False,
         )
 
-    def stream(self, tokens):
+    def stream(self, tokens, max_tokens=1536):
         import mlx.core as mx
         from mlx_lm import stream_generate
         from mlx_lm.sample_utils import make_sampler
@@ -474,7 +441,7 @@ class MLXProvider:
             self.coder.model,
             self.coder.tokenizer,
             prompt=tokens,
-            max_tokens=1536,
+            max_tokens=max_tokens,
             sampler=make_sampler(temp=0.0),
         ):
             yield out.text, out.finish_reason, out.generation_tokens
@@ -494,6 +461,37 @@ def cached():
         if (path / "config.json").is_file() and any(path.glob("*.safetensors")):
             keys.append(key)
     return keys
+
+
+def checked_python(provider, tokens, restrictions, revise, deep):
+    """Return only an accepted draft. The optional repair shares the normal sample budget."""
+    count = 0
+    issues = ()
+    for limit in (640, None):
+        if limit is None:
+            tokens = revise(issues)
+            if tokens is None:
+                break
+            emit(repairing=True, constraint_issues=list(issues))
+            limit = 1536 - count
+        parts = []
+        reason = None
+        samples = 0
+        for piece, reason, samples in provider.stream(tokens, max_tokens=limit):
+            if deep and samples % 8 == 1:
+                emit(progress=count + samples)
+            if piece:
+                parts.append(piece)
+        count += samples
+        answer = "".join(parts)
+        issues = (
+            python_artifact.violations(answer, restrictions)
+            if reason == "stop"
+            else ("a complete Python block",)
+        )
+        if not issues:
+            return answer, count, ()
+    return "", count, issues
 
 
 def main(factory=provider_for):
@@ -576,6 +574,10 @@ def main(factory=provider_for):
             source_lines = set()
             reference_lines = {}
             repo_lines = {}
+            restrictions = (
+                python_artifact.request_constraints(req["question"])
+                if not spec and code_artifact(req["question"]) else None
+            )
             tokens, note = prepare(
                 req,
                 role,
@@ -587,10 +589,12 @@ def main(factory=provider_for):
                 repo_files=data,
                 repo_lines=repo_lines,
                 domain=domain,
+                restrictions=restrictions,
             )
             if spec:
                 note = " · ".join(filter(None, (note, "Checking requested JSON")))
-            emit(ready=True, note=note, prompt=len(tokens))
+            emit(ready=True, note=note, prompt=len(tokens),
+                 **({"validating_python": True} if restrictions else {}))
             if receipt:
                 emit(verification=receipt.render())
             if reference_lines:
@@ -602,11 +606,42 @@ def main(factory=provider_for):
                     )
                 )
             start = time.monotonic()
+            if restrictions:
+                def revise(issues):
+                    retry_source, retry_reference, retry_repo = set(), {}, {}
+                    try:
+                        revised, _ = prepare(
+                            req, role, provider.encode,
+                            budget_tokens=min(8192, getattr(provider, "max_input", 8192)),
+                            direct=direct, repo_files=data, domain=domain,
+                            source_lines=retry_source, reference_lines=retry_reference,
+                            repo_lines=retry_repo, restrictions=restrictions, correction=issues,
+                        )
+                    except ValueError:
+                        return None
+                    # Keep the displayed evidence authoritative across both attempts.
+                    if (retry_source, retry_reference, retry_repo) == (
+                        source_lines, reference_lines, repo_lines
+                    ):
+                        return revised
+                    return None
+
+                answer, count, issues = checked_python(
+                    provider, tokens, restrictions, revise, key == routing.DEEP,
+                )
+                if answer:
+                    emit(delta=answer)
+                outcome = (
+                    {"constraint_failure": ", ".join(issues)} if issues else
+                    {"citations": "Requested Python syntax verified. Check behavior independently."}
+                )
+                emit(done=True, count=count, seconds=round(time.monotonic() - start, 2),
+                     limit=False, **outcome)
+                continue
             count = 0
             reason = None
             buffered = []
             audit = bool(source_lines or data) or req.get("reference_notes")
-            syntax_checks = python_constraints(req["question"]) if role == "Code" else ()
             next_progress = 1
             visible = False
             for piece, reason, count in provider.stream(tokens):
@@ -615,7 +650,7 @@ def main(factory=provider_for):
                     next_progress = count + 8
                 if piece:
                     visible |= bool(piece.strip())
-                    if spec or audit or syntax_checks:
+                    if spec or audit:
                         buffered.append(piece)
                     if not spec:
                         emit(delta=piece)
@@ -631,7 +666,7 @@ def main(factory=provider_for):
                     emit(delta=answer)
                 format_status = {"format": status}
             citations = ""
-            if (audit or syntax_checks) and reason == "stop":
+            if audit and reason == "stop":
                 answer = "".join(buffered)
                 citations = " · ".join(
                     filter(
@@ -644,7 +679,6 @@ def main(factory=provider_for):
                             references.audit(answer, reference_lines)
                             if req.get("reference_notes")
                             else "",
-                            audit_python_syntax(answer, syntax_checks) if syntax_checks else "",
                         ),
                     )
                 )

@@ -135,8 +135,10 @@ func checkThermalBudget() -> Bool {
   private var healthPending = false
   private var requestID = UUID()
   var firstVisible: Double?
+  private var validatingPython = false
   #if SMOKE
     var sampleCount: Int?
+    var repairCount = 0
     var promptCount: Int?
     var readyElapsed: Double?
   #endif
@@ -395,8 +397,10 @@ func checkThermalBudget() -> Bool {
     turnLimit = modelID == "inkling" ? 420 : 120
     fallbackClock = nil
     firstVisible = nil
+    validatingPython = false
     #if SMOKE
       sampleCount = nil
+      repairCount = 0
       promptCount = nil
       readyElapsed = nil
     #endif
@@ -522,7 +526,15 @@ func checkThermalBudget() -> Bool {
       if phase == "prefill" { status = "Reading context with Inkling…" }
     }
     if r["progress"] != nil { progressClock = ProcessInfo.processInfo.systemUptime }
+    if r["repairing"] != nil {
+      #if SMOKE
+        repairCount += 1
+      #endif
+      status = "Checking Python restrictions and revising once…"
+      progressClock = ProcessInfo.processInfo.systemUptime
+    }
     if r["ready"] != nil {
+      validatingPython = r["validating_python"] as? Bool == true
       #if SMOKE
         promptCount = r["prompt"] as? Int
         readyElapsed = Date().timeIntervalSince(started)
@@ -565,10 +577,17 @@ func checkThermalBudget() -> Bool {
         }
       }
       let limited = r["limit"] as? Bool == true
-      if firstVisible == nil && tryRegularFallback("Inkling produced no visible answer.") { return }
-      chats[i].turns[j].complete = !limited && firstVisible != nil
-      if limited { notice = "Generation limit reached. Ask for a shorter answer." }
-      if firstVisible == nil {
+      let constraintFailure = r["constraint_failure"] as? String
+      if constraintFailure == nil && firstVisible == nil
+        && tryRegularFallback("Inkling produced no visible answer.") { return }
+      chats[i].turns[j].complete = !limited && constraintFailure == nil && firstVisible != nil
+      if let constraintFailure {
+        notice = "Could not produce Python that passed the requested syntax checks (\(constraintFailure))."
+        chats[i].turns[j].note = notice
+      } else if limited {
+        notice = "Generation limit reached. Ask for a shorter answer."
+      }
+      if constraintFailure == nil && firstVisible == nil {
         notice = r["no_visible"] as? String == "length"
           ? "The model used its generation limit before producing an answer. Reuse the question or choose another local model."
           : "The model stopped before producing a visible answer. Reuse the question or choose another local model."
@@ -590,7 +609,7 @@ func checkThermalBudget() -> Bool {
   }
   private func tryRegularFallback(_ reason: String) -> Bool {
     let now = ProcessInfo.processInfo.systemUptime
-    guard busy, modelID == "inkling", fallbackClock == nil, firstVisible == nil,
+    guard busy, modelID == "inkling", fallbackClock == nil, firstVisible == nil, !validatingPython,
       hasReasoner, pressureOK(), swapWithinBudget(initialSwap, swapUsed()), thermalStateOK,
       now - turnClock < turnLimit - 3, var request = pending, let i = index
     else { return false }

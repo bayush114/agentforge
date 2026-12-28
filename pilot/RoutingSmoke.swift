@@ -112,6 +112,7 @@ private struct RoutingQuestion: Decodable {
         "ready_s": session.readyElapsed.map { $0 as Any } ?? NSNull(),
         "prompt_samples": session.promptCount.map { $0 as Any } ?? NSNull(),
         "generated_samples": session.sampleCount.map { $0 as Any } ?? NSNull(),
+        "repairs": session.repairCount,
         "peak_rss_bytes": peakRSS, "peak_swap_growth_bytes": peakSwapDelta,
         "memory_normal": lowestPressure, "prior_model": priorModel,
         "prior_pid": priorPid, "pid": session.child?.processIdentifier ?? 0,

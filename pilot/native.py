@@ -143,7 +143,7 @@ class Native:
             raise ValueError("Request too large.")
         return buf[:count]
 
-    def stream(self, tokens):
+    def stream(self, tokens, max_tokens=1536):
         if not tokens or len(tokens) > self.max_input:
             raise ValueError("Request too large. Shorten the conversation.")
         decoder = codecs.getincrementaldecoder("utf-8")("replace")
@@ -151,7 +151,7 @@ class Native:
         buf = c.create_string_buffer(2048)
         inkling_role = self.key == "inkling" and tokens[-1] == self.inkling_role_token
         channel = OutputChannel(self.key, inkling_role) if self.key == "inkling" else OutputChannel(self.key)
-        for i in range(1536):
+        for i in range(max_tokens):
             nxt = c.c_int32()
             n = self.lib.forge_step(
                 pending, len(pending), int(i == 0), c.byref(nxt), buf, len(buf)
@@ -168,4 +168,4 @@ class Native:
             piece = decoder.decode(buf.raw[:n])
             pending = (c.c_int32 * 1)(nxt.value)
             yield channel.accept(piece), None, i + 1
-        yield "", "length", 1536
+        yield "", "length", max_tokens

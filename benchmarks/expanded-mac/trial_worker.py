@@ -124,7 +124,7 @@ class LiteTrial:
         count = sum(len(self.engine.tokenize(row["content"])) + 24 for row in rows)
         return Rendered(rows, count)
 
-    def stream(self, prompt):
+    def stream(self, prompt, max_tokens=1536):
         lite = self.lite
         rows = prompt.rows
         thinking = lite.ThinkingConfig(enable_thinking=True, thinking_token_budget=384)
@@ -135,7 +135,7 @@ class LiteTrial:
             automatic_tool_calling=False,
             sampler_config=lite.SamplerConfig(top_k=1, temperature=0),
             thinking_config=thinking,
-            max_output_tokens=1536,
+            max_output_tokens=max_tokens,
             enable_speculative_decoding=False,
         ) as conversation:
             # Buffer the typed response so malformed streaming chunks can never

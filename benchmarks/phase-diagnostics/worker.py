@@ -78,9 +78,9 @@ class ObservedTrial(GgufTrial):
         base_worker.emit(phase="template_done")
         return result
 
-    def stream(self, tokens):
+    def stream(self, tokens, **limits):
         last = 0
-        for text, reason, count in super().stream(tokens):
+        for text, reason, count in super().stream(tokens, **limits):
             if count > last:
                 base_worker.emit(token_progress=count)
                 last = count

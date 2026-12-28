@@ -26,8 +26,8 @@ def instrumented_render(*args, **kwargs):
     counts["template_low_effort"] = int("Reasoning: low" in result)
     return result
 
-def instrumented_stream(self, tokens):
-    for piece, reason, count in start_stream(self, tokens):
+def instrumented_stream(self, tokens, **limits):
+    for piece, reason, count in start_stream(self, tokens, **limits):
         if reason:
             emit(diagnostic=dict(counts), finish=reason, observed=count)
         if count % 16 == 1:

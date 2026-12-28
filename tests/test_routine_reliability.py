@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from pilot import routing, worker
+from pilot import python_artifact as artifact, routing, worker
 
 
 class RoutineReliability(unittest.TestCase):
@@ -62,22 +62,100 @@ class RoutineReliability(unittest.TestCase):
 
     def test_no_calls_audit_counts_builtins_without_executing_code(self):
         question = "Write a small Python script as a fenced block, with no function calls."
-        calls = ("function calls",)
-        self.assertEqual(worker.python_constraints(question), calls)
-        self.assertEqual(worker.python_constraints("Parse Python code with no network calls."), ())
-        self.assertIn("forbidden syntax", worker.audit_python_syntax("```python\nsorted(xs)\n```", calls))
-        self.assertIn("Syntax check passed", worker.audit_python_syntax("```python\n(x + 1)\n```", calls))
-        self.assertIn("Could not check", worker.audit_python_syntax("```python\nif invalid\n```", calls))
+        rules = artifact.request_constraints(question)
+        self.assertEqual(rules.banned, ("function calls",))
+        self.assertIsNone(artifact.request_constraints("Parse Python code with no network calls."))
+        self.assertIsNone(artifact.request_constraints("Write Python.\n```text\nNo calls.\n```"))
+        self.assertEqual(artifact.violations("```python\nsorted(xs)\n```", rules), ("forbidden function calls",))
+        self.assertEqual(artifact.violations("```python\n(x + 1)\n```", rules), ())
+        self.assertEqual(artifact.violations("```python\nreturn 1\n```", rules), ("valid Python syntax",))
 
     def test_boolean_constraint_does_not_reject_identity_comparisons(self):
-        constraints = worker.python_constraints("Python without calls, imports or Boolean operators.")
-        self.assertEqual(constraints, ("function calls", "Boolean operators"))
-        self.assertIn("Boolean operators", worker.audit_python_syntax(
-            "```python\nx is not None and x == 1\n```", constraints
-        ))
-        self.assertIn("Syntax check passed", worker.audit_python_syntax(
-            "```python\nx is not None\n```", constraints
-        ))
+        rules = artifact.request_constraints("Python without calls, imports or Boolean operators.")
+        self.assertEqual(rules.banned, ("function calls", "imports", "Boolean operators"))
+        self.assertEqual(artifact.violations(
+            "```python\nx is not None and x == 1\n```", rules
+        ), ("forbidden Boolean operators",))
+        self.assertEqual(artifact.violations("```python\nx is not None\n```", rules), ())
+
+    def test_other_explicit_restrictions_and_final_expression(self):
+        rules = artifact.request_constraints(
+            "Return Python with the final expression. No imports or comprehensions. Do not reassign item."
+        )
+        self.assertEqual(artifact.violations(
+            "```python\nimport math\nitem = [n for n in (1, 2)]\n```", rules
+        ), ("forbidden imports", "forbidden comprehensions",
+             "changes to protected input bindings", "missing final expression"))
+
+    def test_statement_subset_rejects_loop_control_but_allows_final_expression(self):
+        rules = artifact.request_constraints(
+            "Provide a fenced Python block. Use assignments, for, comparisons and if only. The final expression is the result."
+        )
+        bad = "```python\nfor x in values:\n    if x == 0:\n        continue\n0\n```"
+        good = "```python\nn = 0\nfor x in values:\n    if x > 0:\n        n += 1\nn\n```"
+        self.assertEqual(artifact.violations(bad, rules),
+                         ("statements outside the requested subset: Continue",))
+        self.assertEqual(artifact.violations(good, rules), ())
+
+    def run_restricted(self, answers):
+        class Model:
+            def __init__(self):
+                self.limits = []
+                self.prompts = []
+                self.responses = iter(answers)
+            def encode(self, messages):
+                self.prompts.append(messages)
+                return messages
+            def stream(self, tokens, max_tokens=1536):
+                self.limits.append(max_tokens)
+                yield next(self.responses), None, 20
+                yield "", "stop", 20
+
+        model = Model()
+        request = {"question": "Write a fenced Python block that sums scores. No function calls."}
+        line = json.dumps(request) + "\n"
+        with patch.object(worker, "installed", return_value=["oss-native"]), patch.object(
+            worker, "emit"
+        ) as emit, patch("sys.stdin", io.StringIO(line)):
+            worker.main(lambda _: model)
+        events = [call.kwargs for call in emit.call_args_list]
+        return model, events
+
+    def test_first_valid_reply_needs_no_repair(self):
+        draft = "```python\n42\n```"
+        model, events = self.run_restricted([draft])
+        self.assertEqual(model.limits, [640])
+        self.assertEqual([e["delta"] for e in events if "delta" in e], [draft])
+
+    def test_repair_hides_invalid_draft_and_shares_sample_budget(self):
+        invalid = "```python\nsum(scores)\n```"
+        accepted = "```python\ncount = 0\nfor score in scores:\n    count += score\ncount\n```"
+        model, events = self.run_restricted([invalid, accepted])
+        self.assertEqual(model.limits, [640, 1516])
+        self.assertEqual([e["delta"] for e in events if "delta" in e], [accepted])
+        self.assertEqual([e["constraint_issues"] for e in events if "repairing" in e],
+                         [["forbidden function calls"]])
+        self.assertIn("earlier attempt failed", model.prompts[1][-1]["content"])
+        self.assertNotIn(invalid, str(model.prompts))
+        self.assertEqual(events[-1]["count"], 40)
+
+    def test_repair_can_decline_an_unfittable_request(self):
+        class Model:
+            def stream(self, tokens, max_tokens=1536):
+                yield "```python\nsum(scores)\n```", "stop", 12
+
+        rules = artifact.Restrictions(banned=("function calls",))
+        with patch.object(worker, "emit") as emit:
+            answer, count, issues = worker.checked_python(Model(), [], rules, lambda _: None, False)
+        self.assertEqual((answer, count, issues), ("", 12, ("forbidden function calls",)))
+        emit.assert_not_called()
+
+    def test_failed_repair_is_an_explicit_failure_without_visible_code(self):
+        invalid = "```python\nsum(scores)\n```"
+        model, events = self.run_restricted([invalid, invalid])
+        self.assertEqual(len(model.limits), 2)
+        self.assertFalse(any("delta" in e for e in events))
+        self.assertEqual(events[-1]["constraint_failure"], "forbidden function calls")
 
     def test_blank_completion_reports_reason_without_assistant_text(self):
         class Blank:
