@@ -39,8 +39,8 @@ cat > "$out/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>AgentForge</string>
 <key>CFBundleIconFile</key><string>mark</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.5.0</string>
-<key>CFBundleVersion</key><string>7</string>
+<key>CFBundleShortVersionString</key><string>2.5.1</string>
+<key>CFBundleVersion</key><string>8</string>
 <key>LSMinimumSystemVersion</key><string>$minimum</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>

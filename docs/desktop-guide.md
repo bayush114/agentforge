@@ -14,11 +14,11 @@ When installed, **GPT-OSS 20B** is the default for model answers. **Direct** mea
 
 ## Choose Deep Reasoning
 
-If the optional Inkling runtime is installed, select **Deep Reasoning · Inkling** from **Model** when analyzing a production failure, migration or cross-file concurrency bug. Include the facts you have, then ask for the evidence behind the diagnosis and what would disprove it. Check the cited source lines and validate any suggested change independently. GPT-OSS remains the default for everyday questions. Choose Deep Reasoning explicitly in the released build. See the [evaluation](deep-routing-validation.md) for typical wait times and known failure cases.
+If the optional Inkling runtime is installed, select **Deep Reasoning · Inkling** from **Model** when analyzing a production failure, migration or cross-file concurrency bug. Include the facts you have, then ask for the evidence behind the diagnosis and what would disprove it. Check the cited source lines and validate any suggested change independently. GPT-OSS remains the default for everyday questions. For automatic selection, open **Response preferences** with the sliders button and turn on **Experimental Deep Routing** while **Model** is set to **Auto**. It starts off. Selection and a short rationale appear with each answer. The Model menu overrides automatic selection. See the [evaluation](deep-routing-validation.md) for typical wait times and known failure cases.
 
 Inkling can spend a minute or more before displaying text. The status line distinguishes switching, warming, reading context and generating. The worker is limited to 420 seconds on a cold turn and 180 seconds on a warm turn. **Stop** releases it and saves the question. A failed start can lead to one clearly labeled GPT-OSS attempt. A pressure stop, an elapsed deadline or a partially visible answer requires you to choose whether to retry.
 
-For terms that span multiple domains, include a few words of context such as “HTTP retries” or “electrical panel.” In the [routine reliability candidate](routine-reliability.md), Auto asks a brief question when it cannot choose among known meanings. Its code replies can also flag explicitly prohibited Python function calls or Boolean operators. Those syntax receipts are distinct from running a test.
+For terms that span multiple domains, include a few words of context such as “HTTP retries” or “electrical panel.” Auto asks a brief question when it cannot choose among known meanings. For a fenced Python artifact with recognized restrictions, the app checks the syntax before showing code, and can attempt one local repair. If the result fails its checks, the app keeps the question available for reuse. Run behavior tests independently. [Restricted Python validation](python-constraint-validation.md)
 
 ## Get a checkable answer
 
@@ -100,7 +100,7 @@ uv pip sync --python "$runtime/bin/python" requirements-mac.lock
 "$runtime/bin/python" -BI pilot/setup_native.py inkling
 # Optional second MLX model
 "$runtime/bin/python" -m agentforge download --model 7b
-bash pilot/build.sh
+bash pilot/build.sh "$HOME/Applications" --verified-routing
 open "$HOME/Applications/AgentForge.app"
 ```
 
@@ -112,4 +112,4 @@ The bundle uses a local ad hoc signature. The existing runtime and weights remai
 
 ## Update and roll back
 
-Quit first. Back up Personal privately. In a clean checkout use `git pull --ff-only`, inspect release notes and any dependency changes. Run `bash pilot/build.sh "$(mktemp -d)"` to build a replacement in staging. Verify its signature with `codesign --verify --strict` followed by the bundle path. Move the existing installed app aside in Finder, replace it with the verified build and reopen it. The build script refuses to overwrite an existing bundle. If a runtime change is required, preserve the old runtime and recreate the dedicated environment at the same path using the reviewed lock. Keep v1 untouched. Roll back by restoring the prior app, matching runtime and backup if needed.
+Quit first. Back up Personal privately. In a clean checkout use `git pull --ff-only`, inspect release notes and any dependency changes. Run `bash pilot/build.sh "$(mktemp -d)" --verified-routing` to stage a replacement that offers the opt-in routing setting. Verify its signature with `codesign --verify --strict` followed by the bundle path. Move the existing installed app aside in Finder, replace it with the verified build and reopen it. The build script refuses to overwrite an existing bundle. Preserve the old runtime alongside the previous app when changing its model profile. The 2.5.1 verified path uses the approved batch-256 Inkling profile, installed with `--inkling-prefill-batch 256`. Restore the matching prior app and model profile together when rolling back. Keep v1 untouched. Roll back by restoring the prior app, matching runtime and backup if needed.

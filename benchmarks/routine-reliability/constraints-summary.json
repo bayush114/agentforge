@@ -1,0 +1,28 @@
+{
+  "original": {
+    "groups_passed": 2,
+    "groups_total": 2,
+    "elapsed_s": 41.59,
+    "samples": 215
+  },
+  "held_out": {
+    "prompts": 5,
+    "syntax_passes": 5,
+    "behavior_passes": 18,
+    "behavior_total": 18,
+    "median_elapsed_s": 22.162,
+    "max_elapsed_s": 66.357,
+    "max_samples": 936,
+    "repairs": 1,
+    "peak_worker_rss_gib": 9.838,
+    "peak_observed_swap_growth_bytes": 0,
+    "normal_pressure": true
+  },
+  "focused_routing": {
+    "visible_completions": 4,
+    "expected_routes": 4,
+    "inkling_switch_and_completion_s": 97.182,
+    "incident_evidence_check_passed": true,
+    "observed_peak_swap_growth_bytes": 0
+  }
+}
