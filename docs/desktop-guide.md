@@ -45,13 +45,13 @@ The worker can check one bounded example marked `sql`, `python`, `math` or `sche
 
 ## Work through a repository bug
 
-Choose **Repository**, review the selected local source files, and continue in the same conversation for follow-ups. **Auto docs** brings in relevant bundled references. Set a persistent **Learning style** under response preferences. Repository snapshots disappear when you switch conversations or quit. Saved replies may quote source lines. See the [daily pilot workflow and limits](daily-pilot.md).
+Choose **Repository**, review the selected local source files, and continue in the same conversation for follow-ups. Turn on **Auto docs** when you want relevant bundled references. Set a persistent **Learning style** under response preferences. Repository snapshots disappear when you switch conversations or quit. Saved replies may quote source lines. See the [daily pilot workflow and limits](daily-pilot.md).
 
 ## Look up official technical references
 
 Choose **Find docs** in the specialist picker for an immediate local lookup. Ask for a product, an error or an API. The result includes curated summaries and their official source links. If the index has no useful match, it says so.
 
-For a model answer, select **Auto** and leave **Auto docs** enabled near the message box. Expand **Reference notes used** after the reply to inspect the version, original links and line identifiers. If you attach your own file, AgentForge keeps its separate line labels. Switching conversations restores automatic lookup. Prior replies and their source receipts are still saved in that conversation.
+For a model answer, select **Auto** and turn on **Auto docs** near the message box. Expand **Reference notes used** after the reply to inspect the version, original links and line identifiers. If you attach your own file, AgentForge keeps its separate line labels. Switching conversations turns automatic lookup off. Prior replies and their source receipts are still saved in that conversation.
 
 Read version-specific upstream docs before relying on a summary for production. AgentForge checks whether recognized reference citations were supplied to the model. It cannot certify the model's interpretation. For independent review using included subscriptions, see the [local engineering workflow](local-engineering.md).
 

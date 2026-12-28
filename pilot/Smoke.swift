@@ -98,10 +98,11 @@ import SwiftUI
     let hidden = repo.appendingPathComponent(".ignored.py")
     try! "hidden = True\n".write(to: hidden, atomically: true, encoding: .utf8)
     s.choose(nil)
+    check(!s.referenceNotes, "bundled notes are opt-in")
     s.previewRepository(repo)
     check(s.repositoryPreview?.files.keys.sorted() == ["delivery.py"], "snapshot filters")
     s.useRepository(s.repositoryPreview!)
-    check(s.repository?.files.count == 1 && s.referenceNotes, "bounded snapshot")
+    check(s.repository?.files.count == 1 && !s.referenceNotes, "bounded snapshot")
     s.setLearning("Guided")
     s.learning = "Standard"
     s.loadLearning()
@@ -120,9 +121,15 @@ import SwiftUI
     }
     let saved = try! String(contentsOf: s.stored, encoding: .utf8)
     check(!saved.contains("snapshot-only canary"), "source omitted from stored snapshot")
+    let repositoryChat = s.current?.id
+    s.referenceNotes = true
+    s.attach(file)
+    check(s.current?.id != repositoryChat && !s.referenceNotes, "new attachment scope")
+    s.referenceNotes = true
     s.choose(nil)
     check(
-      s.repository == nil && s.repositoryEvidence.isEmpty && s.learning == "Guided",
+      s.repository == nil && s.repositoryEvidence.isEmpty && s.learning == "Guided"
+        && !s.referenceNotes,
       "scope and preference survived switch")
     s.release()
     report("complete")

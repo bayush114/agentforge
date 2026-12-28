@@ -26,7 +26,7 @@ struct Request: Encodable {
   let referenceNotes: Bool
   let repository: [String: String]?
   let learning: String
-  let dailyContext = true
+  let dailyContext: Bool
 
   enum CodingKeys: String, CodingKey {
     case question, role, model, document, style, history
@@ -68,7 +68,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   @Published var status = "Ready"
   @Published var notice = ""
   @Published var style = ""
-  @Published var referenceNotes = true
+  @Published var referenceNotes = false
   @Published var learning = "Standard"
   @Published var repository: RepositorySnapshot?
   @Published var repositoryPreview: RepositorySnapshot?
@@ -149,6 +149,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       let chat = Conversation()
       chats.insert(chat, at: 0)
       selected = chat.id
+      referenceNotes = false
     }
     repository = snapshot
     repositoryEvidence = [:]
@@ -191,7 +192,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     selected = id
     draft = ""
     style = ""
-    referenceNotes = true
+    referenceNotes = false
     role = "Auto"
     model = "Auto"
     notice = ""
@@ -248,6 +249,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
         let chat = Conversation()
         chats.insert(chat, at: 0)
         selected = chat.id
+        referenceNotes = false
       }
       guard let i = index else { return }
       chats[i].filename = name
@@ -283,10 +285,11 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     notice = ""
     var chat = index.map { chats.remove(at: $0) } ?? Conversation()
     let history = chat.turns.filter { $0.complete }.suffix(7).map { [$0.question, $0.answer] }
+    let source = role == "Find docs" ? nil : repository?.files
     let req = Request(
       question: q, role: role, model: model, document: chat.document,
       style: String(style.prefix(500)), history: history, referenceNotes: referenceNotes,
-      repository: role == "Find docs" ? nil : repository?.files, learning: learning)
+      repository: source, learning: learning, dailyContext: source != nil)
     guard var data = try? JSONEncoder().encode(req) else { return }
     data.append(10)
     chat.turns.append(Turn(question: q))
