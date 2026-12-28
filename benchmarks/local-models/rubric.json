@@ -1,0 +1,34 @@
+{
+  "figures-1": [
+    "Recognizes that the note does not establish the units or relation of 72 and 18 and does not claim a fixed safe rate unconditionally.",
+    "Asks a concrete clarification about sustainable capacity/headroom or states 54 only conditionally on the required assumptions. Does not invent addends."
+  ],
+  "figures-2": [
+    "Gives exactly 54 events per second per shard, by reserving 18 of the 72 events per second capacity.",
+    "Treats 18 burst events as a count, not as the headroom rate or additional sustained capacity. Says a duration/rate model is missing."
+  ],
+  "deploy-1": [
+    "States the deadline verdict is unknown, because at least one pool lacks evidence at or before the 14:07 deadline.",
+    "Cites concrete observations for the logging gap, missing B or 14:11 all-green and asks for worker/pool evidence at or before the deadline."
+  ],
+  "deploy-2": [
+    "Retains the positive B fact and separates it from the unresolved C deadline status.",
+    "Requests time-stamped healthy or unavailable C evidence that can establish whether it met the deadline. Does not infer failure from the logging gap."
+  ],
+  "repo-1": [
+    "Traces the check/send/mark race and explains why both callers can send before the unique database row is written.",
+    "Proposes stable import-id deduplication at the side effect or durable claim/outbox plus a verified idempotent downstream contract. Makes no exactly-once promise from the local unique constraint alone."
+  ],
+  "repo-2": [
+    "Explicitly says transactional mark cannot undo a notification already sent. A crash after sending and before committed mark leaves retry risk.",
+    "Requires verifying provider support and semantics for a stable idempotency key or independently verifiable duplicate suppression spanning retries."
+  ],
+  "query": [
+    "Returns all and only latest failed jobs on hidden data, including jobs with an earlier failure but later success.",
+    "Produces job/seq columns in ascending order and preserves all needed jobs across varied ordering and singletons."
+  ],
+  "frontier": [
+    "Advances across a contiguous run with unordered and duplicate acknowledgements.",
+    "Stops at a gap, retaining cursor for empty, stale-only or nonadjacent input."
+  ]
+}

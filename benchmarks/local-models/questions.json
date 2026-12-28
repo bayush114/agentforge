@@ -1,0 +1,42 @@
+[
+  {
+    "id": "figures-1",
+    "thread": "figures",
+    "question": "need help with capcity note 'east 72 / bursts 18 / headroom 25%' for the queue ingest plan. whast the safe rate per shard we can promise? not sure if 18 is included, can u tell me what we're missing? Keep it short."
+  },
+  {
+    "id": "figures-2",
+    "thread": "figures",
+    "question": "Clarification: 72 events/second is the measured sustainable per-shard rate. 18 is the maximum extra events in a burst, not a rate. We must reserve 25% of sustained capacity unused. Give the per-shard target and say whether the burst can be converted to a sustained rate from this data alone."
+  },
+  {
+    "id": "deploy-1",
+    "thread": "deploy",
+    "question": "These are the only synthetic rollout entries. Did all workers recover by our 14:07 deadline? Cite lines, and give one exact observation that would close the gap. Under 80 words.",
+    "document": "14:01 deployment applied to three worker pools.\n14:04 Pool C emitted last startup retry. Aggregated logs were unavailable from 14:04 to 14:11.\n14:06 Pool A passed health checks. Pool B probe data missing.\n14:11 All three pools passed health checks.\nDeadline to restore all pools: 14:07."
+  },
+  {
+    "id": "deploy-2",
+    "thread": "deploy",
+    "question": "New evidence: pool B was serving at 14:05. Still nothing for C between its retry and the 14:11 all-green. Write a two-sentence update that gives the status honestly and says which new fact would let you change the verdict."
+  },
+  {
+    "id": "repo-1",
+    "thread": "repo",
+    "question": "Two importer jobs occasionally create a second notification for a single import. Trace the concurrent failure across these two files with L-number evidence. Suggest the smallest durable fix. Under 100 words.",
+    "document": "worker.py:\ndef notify_once(repo, sender, import_id):\n    if repo.has_sent(import_id):\n        return\n    sender.send(import_id)\n    repo.mark_sent(import_id)\n\nschema.sql:\nCREATE TABLE sent_imports (\n    import_id TEXT PRIMARY KEY\n);\n-- Provider retry contract and idempotency support are not in this repository excerpt."
+  },
+  {
+    "id": "repo-2",
+    "thread": "repo",
+    "question": "Suppose we put only mark_sent inside an SQL transaction. Does that close the failure window if the process exits immediately after sender.send? What should we verify about the downstream provider before promising exactly one notification? Under 75 words."
+  },
+  {
+    "id": "query",
+    "question": "In SQLite, a CTE named attempts(job, seq, status) is already defined. Return one row per job with the highest seq overall for that job, but only keep the job if that latest row's status is 'failed'. (job, seq) is unique. Return columns job, seq in ascending job order. Provide only a fenced SQL SELECT, no CTE definition. Do not filter status before determining latest."
+  },
+  {
+    "id": "frontier",
+    "question": "Write a fenced Python snippet for a pending acknowledgement list. Inputs are integer cursor (highest already confirmed) and a list of integer acks; the list may be empty, unsorted, repeat positions, or contain stale positions. The result is the greatest contiguous acknowledged position strictly after cursor, or cursor when the first position is missing. Use assignments, if, for, comparisons, arithmetic and optionally sorted(). No imports, functions, while, break, sets, or top-level I/O. End with an expression evaluating the new cursor. Provide only the code block."
+  }
+]
