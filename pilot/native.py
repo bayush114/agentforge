@@ -12,7 +12,15 @@ MODELS = {
     "mix": ("Qwen3.6 35B A3B UD-IQ3_S", "", True),
     "gem12": ("Gemma 4 12B Q4_K_M", "<bos>", False),
     "qwen": ("Qwen3.5 9B Q4_K_M", "", False),
+    "inkling": ("Inkling 2 Mini · UD-IQ4_XS", "", True),
 }
+
+
+def inkling_template(source):
+    # The markers delimit training masks. Preserve their content and whitespace in Jinja.
+    return source.replace("{%- generation -%}", "{%- if true -%}").replace(
+        "{%- endgeneration -%}", "{%- endif -%}"
+    )
 
 
 def render(source, messages, bos, thinking=False):
@@ -40,13 +48,26 @@ def render(source, messages, bos, thinking=False):
 class OutputChannel:
     """The pinned templates use atomic special tokens. Only expose Harmony final messages."""
 
-    def __init__(self, key):
+    def __init__(self, key, inkling_model_role=False):
+        self.inkling = key == "inkling"
+        self.model_role = inkling_model_role
         self.harmony = key in ("oss-native", "oss-metal")
-        self.visible = not self.harmony
+        self.visible = not (self.harmony or self.inkling)
         self.stage = 0
 
     def accept(self, piece):
-        if self.harmony:
+        if self.inkling:
+            if piece == "<|message_model|>":
+                self.model_role, self.visible = True, False
+            elif piece == "<|content_text|>":
+                self.visible = self.model_role
+            elif piece == "<|end_message|>" or piece.startswith("<|message_"):
+                self.model_role, self.visible = False, False
+            elif piece.startswith("<|content_"):
+                self.visible = False
+            elif self.visible:
+                return piece
+        elif self.harmony:
             if piece == "<|channel|>":
                 self.stage = 1
                 self.visible = False
@@ -72,11 +93,19 @@ class OutputChannel:
 
 
 class Native:
-    def __init__(self, key, directory: Path):
+    def __init__(self, key, directory: Path, phase=None):
         self.key = key
         key = {"oss-metal": "oss-native", "gem-compact": "gem12"}.get(key, key)
         _, self.bos, experts = MODELS[key]
+        if phase is not None:
+            phase("opening")
         lib = self.lib = c.CDLL(str(directory / "inference.dylib"))
+        if phase is not None:
+            callback = c.CFUNCTYPE(None, c.c_char_p)
+            self.phase_callback = callback(lambda name: phase(name.decode("ascii")))
+            lib.forge_phase_hook.argtypes = [callback]
+            lib.forge_phase_hook.restype = None
+            lib.forge_phase_hook(self.phase_callback)
         lib.forge_close.argtypes = []
         lib.forge_close.restype = None
         atexit.register(lib.forge_close)
@@ -90,12 +119,19 @@ class Native:
         self.max_input = self.capacity - 1536
         if lib.forge_load(
             bytes(directory / (key + ".gguf")),
-            8 if self.key == "gem-compact" else 16,
+            8 if self.key in {"gem-compact", "inkling"} else 16,
             int(experts and self.key != "oss-metal"),
             self.capacity,
         ):
             raise RuntimeError("Cannot load model")
         self.template = lib.forge_template().decode()
+        if self.key == "inkling":
+            self.template = inkling_template(self.template)
+            marker = b"<|message_model|>"
+            role = (c.c_int32 * 8)()
+            if lib.forge_tokenize(marker, len(marker), role, len(role)) != 1:
+                raise RuntimeError("Unsupported Inkling role marker")
+            self.inkling_role_token = role[0]
 
     def encode(self, messages):
         prompt = render(self.template, messages, self.bos).encode()
@@ -113,7 +149,8 @@ class Native:
         decoder = codecs.getincrementaldecoder("utf-8")("replace")
         pending = (c.c_int32 * len(tokens))(*tokens)
         buf = c.create_string_buffer(2048)
-        channel = OutputChannel(self.key)
+        inkling_role = self.key == "inkling" and tokens[-1] == self.inkling_role_token
+        channel = OutputChannel(self.key, inkling_role) if self.key == "inkling" else OutputChannel(self.key)
         for i in range(1536):
             nxt = c.c_int32()
             n = self.lib.forge_step(

@@ -48,21 +48,41 @@ def obtain(name, source, offline):
     return path
 
 
+def stamp_inkling(target):
+    bridge = target / "inference.dylib"
+    subprocess.run(["/usr/bin/codesign", "--sign", "-", "--timestamp=none", str(bridge)], check=True)
+    subprocess.run(["/usr/bin/codesign", "--verify", "--strict", str(bridge)], check=True)
+    weight = (target / "inkling.gguf").stat()
+    receipt = {
+        "profile": "inkling-b13723-24-q8",
+        "sha256": LOCK["inkling.gguf"]["sha256"],
+        "bytes": weight.st_size,
+        "device": weight.st_dev,
+        "inode": weight.st_ino,
+        "mtime_ns": weight.st_mtime_ns,
+    }
+    (target / "verified-inkling.json").write_text(json.dumps(receipt) + "\n")
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument(
-        "models", nargs="+", choices=["oss-native", "gem12", "qwen", "mix"]
+        "models", nargs="+", choices=["oss-native", "gem12", "qwen", "mix", "inkling"]
     )
-    cli.add_argument("--output", type=Path, default=DEFAULT)
+    cli.add_argument("--output", type=Path)
     cli.add_argument("--offline-source", type=Path)
     args = cli.parse_args()
-    if args.output.exists():
+    deep = args.models == ["inkling"]
+    if "inkling" in args.models and not deep:
+        cli.error("Install Inkling separately from the ordinary runtime.")
+    output = args.output or (DEFAULT.with_name("deep-inkling") if deep else DEFAULT)
+    if output.exists():
         raise SystemExit(
             "Choose a new output directory. No existing runtime will be overwritten."
         )
     os.umask(0o077)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=args.output.parent) as tmp:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp)
         target = stage / "gguf"
         target.mkdir()
@@ -93,6 +113,7 @@ def main():
                 "-O2",
                 "-std=c++17",
                 "-dynamiclib",
+                *(["-DFORGE_GPU_LAYERS=24"] if deep else []),
                 "-Wl,-install_name,@rpath/inference.dylib",
                 "-I" + str(source / "include"),
                 "-L" + str(binary),
@@ -106,7 +127,9 @@ def main():
             ],
             check=True,
         )
-        target.rename(args.output)
+        if deep:
+            stamp_inkling(target)
+        target.rename(output)
 
 
 if __name__ == "__main__":

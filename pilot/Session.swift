@@ -10,6 +10,7 @@ struct Turn: Identifiable, Codable {
   var note = ""
   var verification: String?
   var sources: String?
+  var routing: String?
   var complete = false
 }
 struct Conversation: Identifiable, Codable {
@@ -21,17 +22,21 @@ struct Conversation: Identifiable, Codable {
   var title: String { String((turns.first?.question ?? "New conversation").prefix(65)) }
 }
 struct Request: Encodable {
-  let question, role, model, document, style: String
+  let question, role: String
+  var model: String
+  let document, style: String
   let history: [[String]]
   let referenceNotes: Bool
   let repository: [String: String]?
   let learning: String
   let dailyContext: Bool
+  var deepRouting: Bool
 
   enum CodingKeys: String, CodingKey {
     case question, role, model, document, style, history
     case referenceNotes = "reference_notes"
     case dailyContext = "daily_context"
+    case deepRouting = "deep_routing"
     case repository, learning
   }
 }
@@ -55,6 +60,39 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   return now <= start || now - start <= 512 * 1024 * 1024
 }
 
+func thermalReadingOK(_ report: String) -> Bool {
+  let limits = #"CPU_(?:Speed|Scheduler|Power|Performance)_Limit\s*=\s*(\d+)"#
+  let warnings = #"(?im)^\s*(?:Thermal|Performance) warning level\s*[:=]\s*(\d+)"#
+  func readings(_ pattern: String) -> [Int] {
+    let re = try! NSRegularExpression(pattern: pattern)
+    return re.matches(in: report, range: NSRange(report.startIndex..., in: report)).compactMap {
+      guard let range = Range($0.range(at: 1), in: report) else { return nil }
+      return Int(report[range])
+    }
+  }
+  return readings(limits).allSatisfy { $0 >= 100 } && readings(warnings).allSatisfy { $0 == 0 }
+}
+
+func checkThermalBudget() -> Bool {
+  let proc = Process(), pipe = Pipe(), ended = DispatchSemaphore(value: 0)
+  proc.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+  proc.arguments = ["-g", "therm"]
+  proc.environment = ["PATH": "/usr/bin:/bin", "LANG": "C"]
+  proc.standardOutput = pipe
+  proc.standardError = FileHandle.nullDevice
+  proc.terminationHandler = { _ in ended.signal() }
+  do { try proc.run(); try pipe.fileHandleForWriting.close() } catch { return false }
+  guard ended.wait(timeout: .now() + 2) == .success else {
+    if proc.isRunning { kill(proc.processIdentifier, SIGKILL) }
+    return false
+  }
+  guard proc.terminationStatus == 0,
+    let text = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8),
+    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  else { return false }
+  return thermalReadingOK(text)
+}
+
 @MainActor final class Session: ObservableObject {
   @Published var deleting: UUID?
   @Published var settings = false
@@ -70,6 +108,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   @Published var style = ""
   @Published var referenceNotes = false
   @Published var learning = "Standard"
+  @Published var deepRouting = false
   @Published var repository: RepositorySnapshot?
   @Published var repositoryPreview: RepositorySnapshot?
   @Published var excludedRepositoryFiles = Set<String>()
@@ -85,8 +124,16 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
   var guardTimer: Timer?
   var started = Date()
   var initialSwap: UInt64?
-  var pending: Data?
+  private var pending: Request?
   var switching = false
+  private var turnClock = 0.0
+  private var progressClock = 0.0
+  private var turnLimit = 120.0
+  private var modelID = ""
+  private var fallbackClock: Double?
+  private var healthClock = 0.0
+  private var healthPending = false
+  private var requestID = UUID()
   var firstVisible: Double?
   var current: Conversation? { chats.first { $0.id == selected } }
   var index: Int? { chats.firstIndex { $0.id == selected } }
@@ -101,24 +148,58 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       FileManager.default.isReadableFile(atPath: directory.appendingPathComponent(name).path)
     }
   }
+  var hasDeepReasoner: Bool {
+    let directory = root.appendingPathComponent("Runtime/deep-inkling")
+    return ["inkling.gguf", "inference.dylib", "verified-inkling.json"].allSatisfy { name in
+      FileManager.default.isReadableFile(atPath: directory.appendingPathComponent(name).path)
+    }
+  }
+  var offersDeepRouting: Bool {
+    #if SMOKE || VERIFIED_DEEP_ROUTING
+      return true
+    #else
+      return false
+    #endif
+  }
   let home = FileManager.default.homeDirectoryForCurrentUser
   init() {
-    root = home.appendingPathComponent("Library/Application Support/AgentForge")
+    let regularRoot = home.appendingPathComponent("Library/Application Support/AgentForge")
     #if SMOKE
+      root = ProcessInfo.processInfo.environment["FORGE_SMOKE_ROOT"]
+        .map { URL(fileURLWithPath: $0, isDirectory: true) } ?? regularRoot
       stored = FileManager.default.temporaryDirectory.appendingPathComponent(
         "ForgeQA-" + UUID().uuidString
       ).appendingPathComponent("sessions.json")
     #else
+      root = regularRoot
       stored = root.appendingPathComponent("Personal/sessions.json")
     #endif
     load()
     loadLearning()
+    loadRouting()
     guardTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       Task { @MainActor in self?.watch() }
     }
   }
   private var learningURL: URL {
     stored.deletingLastPathComponent().appendingPathComponent("learning.json")
+  }
+  private var routingURL: URL {
+    stored.deletingLastPathComponent().appendingPathComponent("routing.json")
+  }
+  func loadRouting() {
+    if let data = try? Data(contentsOf: routingURL),
+      let enabled = try? JSONDecoder().decode(Bool.self, from: data)
+    { deepRouting = offersDeepRouting && enabled }
+  }
+  func setRouting(_ enabled: Bool) {
+    guard offersDeepRouting, !busy else { return }
+    do {
+      try JSONEncoder().encode(enabled).write(to: routingURL, options: .atomic)
+      try FileManager.default.setAttributes(
+        [.posixPermissions: 0o600], ofItemAtPath: routingURL.path)
+      deepRouting = enabled
+    } catch { notice = "Could not save the local routing preference." }
   }
   func loadLearning() {
     guard let data = try? Data(contentsOf: learningURL),
@@ -289,9 +370,8 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     let req = Request(
       question: q, role: role, model: model, document: chat.document,
       style: String(style.prefix(500)), history: history, referenceNotes: referenceNotes,
-      repository: source, learning: learning, dailyContext: source != nil)
-    guard var data = try? JSONEncoder().encode(req) else { return }
-    data.append(10)
+      repository: source, learning: learning, dailyContext: source != nil,
+      deepRouting: offersDeepRouting && deepRouting)
     chat.turns.append(Turn(question: q))
     chat.updated = Date()
     chats.insert(chat, at: 0)
@@ -301,9 +381,17 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     busy = true
     idleTimer?.invalidate()
     started = Date()
+    turnClock = ProcessInfo.processInfo.systemUptime
+    progressClock = turnClock
+    healthClock = 0
+    healthPending = false
+    requestID = UUID()
+    modelID = model == "inkling" ? model : ""
+    turnLimit = modelID == "inkling" ? 420 : 120
+    fallbackClock = nil
     firstVisible = nil
-    status = "Selecting specialist…"
-    pending = data
+    status = "Selecting local model…"
+    pending = req
     switching = false
     dispatchRequest()
   }
@@ -345,18 +433,23 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
         }
       } catch {}
       if let self, self.child === proc {
-        self.stop("Local worker exited. Check setup and memory, then retry.")
+        if !self.tryRegularFallback("Inkling worker exited before answering.") {
+          self.stop("Local worker exited. Check setup and memory, then retry.")
+        }
       }
     }
   }
   func dispatchRequest() {
     do {
       if child == nil { try launch() }
-      guard let data = pending, let writer = input, let proc = child else {
+      guard let request = pending, let writer = input, let proc = child else {
         throw CocoaError(.fileNoSuchFile)
       }
+      var data = try JSONEncoder().encode(request)
+      data.append(10)
+      let requestLine = data
       DispatchQueue.global().async {
-        do { try writer.write(contentsOf: data) } catch {
+        do { try writer.write(contentsOf: requestLine) } catch {
           Task { @MainActor in
             if self.child === proc { self.stop("Local worker unavailable. Try again.") }
           }
@@ -370,8 +463,23 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     else { return }
     let j = chats[i].turns.count - 1
     if let error = r["error"] as? String {
-      stop(error)
+      if r["recoverable"] as? Bool != true || !tryRegularFallback("Inkling stopped before answering.") {
+        stop(error)
+      }
       return
+    }
+    if let key = r["model_id"] as? String {
+      modelID = key
+      if key == "inkling" {
+        turnLimit = r["reload"] != nil || r["loading"] as? Bool == true ? 420 : 180
+      } else if fallbackClock == nil {
+        turnLimit = 120
+      }
+    }
+    if let warning = r["route_notice"] as? String { notice = warning }
+    if fallbackClock == nil, let reason = r["route_reason"] as? String {
+      chats[i].turns[j].routing = [reason, r["route_notice"] as? String].compactMap { $0 }
+        .joined(separator: " ")
     }
     if r["reload"] != nil {
       if switching {
@@ -379,6 +487,7 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
         return
       }
       switching = true
+      status = "Unloading and switching local models…"
       release()
       dispatchRequest()
       return
@@ -386,19 +495,28 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     if let m = r["model"] as? String, let role = r["role"] as? String {
       chats[i].turns[j].model = m
       chats[i].turns[j].role = role
-      status = r["loading"] as? Bool == true ? "Loading model…" : "Reading context…"
+      status = r["loading"] as? Bool == true
+        ? (modelID == "inkling" ? "Warming Inkling…" : "Loading local model…") : "Preparing context…"
     }
     if r["lookup"] != nil {
       status = "Searching local notes…"
       chats[i].turns[j].note = "Bundled summaries · no model call"
     }
     if r["checked"] != nil {
-      status = "Checking example…"
-      chats[i].turns[j].note = "Supplied example only · no model call"
+      status = modelID == "clarify" ? "Clarifying the request…" : "Checking example…"
+      chats[i].turns[j].note = modelID == "clarify" ? "Local routing · no model call"
+        : "Supplied example only · no model call"
     }
+    if let phase = r["phase"] as? String, modelID == "inkling" {
+      progressClock = ProcessInfo.processInfo.systemUptime
+      if phase == "prefill" { status = "Reading context with Inkling…" }
+    }
+    if r["progress"] != nil { progressClock = ProcessInfo.processInfo.systemUptime }
     if r["ready"] != nil {
       resident = chats[i].turns[j].model
-      status = resident.contains("GPT-OSS") ? "Reasoning locally…" : "Generating…"
+      status = modelID == "inkling" ? "Preparing Inkling’s reply…"
+        : resident.contains("GPT-OSS") ? "Reasoning locally…" : "Generating locally…"
+      progressClock = ProcessInfo.processInfo.systemUptime
       chats[i].turns[j].note = r["note"] as? String ?? ""
     }
     if let sources = r["sources"] as? String { chats[i].turns[j].sources = sources }
@@ -411,8 +529,9 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
     if let delta = r["delta"] as? String {
       if firstVisible == nil && !delta.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         firstVisible = Date().timeIntervalSince(started)
-        if status == "Reasoning locally…" { status = "Generating…" }
+        status = "Generating locally…"
       }
+      progressClock = ProcessInfo.processInfo.systemUptime
       chats[i].turns[j].answer += delta
     }
     if r["done"] != nil {
@@ -429,10 +548,11 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
         }
       }
       let limited = r["limit"] as? Bool == true
+      if firstVisible == nil && tryRegularFallback("Inkling produced no visible answer.") { return }
       chats[i].turns[j].complete = !limited && firstVisible != nil
       if limited { notice = "Generation limit reached. Ask for a shorter answer." }
       if firstVisible == nil {
-        notice = "No visible response. Try a shorter request or select Qwen3.5 9B."
+        notice = "No visible response. Try a shorter request or select a different local model."
       }
       status = "Ready"
       busy = false
@@ -443,19 +563,79 @@ func swapWithinBudget(_ start: UInt64?, _ now: UInt64?) -> Bool {
       }
     }
   }
-  func watch() {
-    if child != nil && !pressureOK() {
-      stop("Model released due to memory pressure. Retry when the Mac has more headroom.")
-    }
-    if busy && !swapWithinBudget(initialSwap, swapUsed()) {
-      stop(
-        "Stopped because system swap grew by over 512 MiB or could not be read. Close heavy apps or select a smaller model."
-      )
-    }
-    if busy && Date().timeIntervalSince(started) > 120 {
-      stop("Stopped after 120 seconds. Try a smaller request.")
+  private var thermalStateOK: Bool {
+    switch ProcessInfo.processInfo.thermalState {
+    case .nominal, .fair: return true
+    default: return false
     }
   }
+  private func tryRegularFallback(_ reason: String) -> Bool {
+    let now = ProcessInfo.processInfo.systemUptime
+    guard busy, modelID == "inkling", fallbackClock == nil, firstVisible == nil,
+      hasReasoner, pressureOK(), swapWithinBudget(initialSwap, swapUsed()), thermalStateOK,
+      now - turnClock < turnLimit - 3, var request = pending, let i = index
+    else { return false }
+    release()
+    fallbackClock = now
+    modelID = ""
+    progressClock = now
+    request.model = "oss-native"
+    request.deepRouting = false
+    pending = request
+    status = "Switching to GPT-OSS…"
+    notice = reason + " Using GPT-OSS for this answer."
+    let j = chats[i].turns.count - 1
+    chats[i].turns[j].routing = notice
+    chats[i].turns[j].answer = ""
+    chats[i].turns[j].note = ""
+    dispatchRequest()
+    return true
+  }
+  private func checkDeepHealth(_ now: Double) {
+    guard !healthPending, now - healthClock >= 3 else { return }
+    healthPending = true
+    healthClock = now
+    let id = requestID
+    DispatchQueue.global(qos: .utility).async { [weak self] in
+      let healthy = checkThermalBudget()
+      Task { @MainActor in
+        guard let self, self.requestID == id else { return }
+        self.healthPending = false
+        if self.busy && self.modelID == "inkling" && !healthy {
+          self.stop("Inkling stopped because thermal or CPU headroom could not be verified.")
+        }
+      }
+    }
+  }
+  func watch(pressure: Bool = pressureOK(), swap: UInt64? = swapUsed()) {
+    if child != nil && !pressure {
+      stop("Model released due to memory pressure. Retry after pressure returns to normal.")
+      return
+    }
+    if busy && !swapWithinBudget(initialSwap, swap) {
+      stop("Stopped because swap grew by over 512 MiB or could not be read. Try a smaller local model.")
+      return
+    }
+    if child != nil && (modelID == "inkling" || resident.contains("Inkling")) && !thermalStateOK {
+      stop("Inkling released due to thermal pressure. Retry when the Mac cools.")
+      return
+    }
+    guard busy else { return }
+    let now = ProcessInfo.processInfo.systemUptime
+    if now - turnClock >= turnLimit || fallbackClock.map({ now - $0 >= 120 }) == true {
+      stop("The local time limit was reached. Retry with a smaller request or choose GPT-OSS.")
+      return
+    }
+    if modelID == "inkling" {
+      checkDeepHealth(now)
+      if now - progressClock >= 115 && !tryRegularFallback("Inkling stopped making progress.") {
+        stop("Inkling stopped making progress. The question is saved. Choose GPT-OSS to retry.")
+      }
+    }
+  }
+  #if SMOKE
+    func expireForSmoke() { turnClock -= 421; watch() }
+  #endif
   func release() {
     let proc = child
     child = nil

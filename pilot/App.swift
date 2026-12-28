@@ -5,9 +5,18 @@ let accent = Color(red: 0.04, green: 0.53, blue: 0.48)
 let muted = Color.secondary
 
 @main struct ForgeApp: App {
-  @StateObject var session = Session()
+  @StateObject var session: Session
+  init() {
+    #if SMOKE
+      let state = Session()
+      _session = StateObject(wrappedValue: state)
+      Task { @MainActor in await runSmoke(state) }
+    #else
+      _session = StateObject(wrappedValue: Session())
+    #endif
+  }
   var body: some Scene {
-    Window("AgentForge", id: "personal") {
+    let scene = Window("AgentForge", id: "personal") {
       Desk().environmentObject(session).tint(accent)
         .frame(minWidth: 850, minHeight: 570)
         .onReceive(
@@ -18,15 +27,20 @@ let muted = Color.secondary
           NSApp.terminate(nil)
         }
         .onAppear {
-          NSApp.setActivationPolicy(.regular)
           NSWindow.allowsAutomaticWindowTabbing = false
-          NSApp.activate(ignoringOtherApps: true)
-          DispatchQueue.main.async {
-            NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
-          }
           #if SMOKE
-            Task { await runSmoke(session) }
+            let evaluation = CommandLine.arguments.contains("--routing-study")
+              || CommandLine.arguments.contains("--routing-controls")
+          #else
+            let evaluation = false
           #endif
+          NSApp.setActivationPolicy(evaluation ? .accessory : .regular)
+          if !evaluation { NSApp.activate(ignoringOtherApps: true) }
+          DispatchQueue.main.async {
+            let window = NSApp.windows.first(where: { $0.canBecomeMain })
+            if evaluation { window?.orderBack(nil) }
+            else { window?.makeKeyAndOrderFront(nil) }
+          }
         }
     }.defaultSize(width: 1110, height: 760)
       .commands {
@@ -35,6 +49,11 @@ let muted = Color.secondary
             session.busy)
         }
       }
+    #if SMOKE
+      scene.defaultLaunchBehavior(.presented)
+    #else
+      scene
+    #endif
   }
 }
 
@@ -160,10 +179,14 @@ struct Desk: View {
       Picker("Model", selection: $s.model) {
         Text("Auto").tag("Auto")
         if s.hasReasoner { Text("GPT-OSS 20B").tag("oss-native") }
+        if s.hasDeepReasoner || s.model == "inkling" {
+          Text("Deep Reasoning · Inkling").tag("inkling")
+        }
         Text("Qwen3.5 9B").tag("9b")
         Text("Coder 7B").tag("7b")
       }.fixedSize().disabled(s.busy)
     }.padding(.horizontal, 21).frame(height: 58)
+      .accessibilityIdentifier("agentforge-model-status")
   }
   var welcome: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -228,6 +251,7 @@ struct Desk: View {
                   }.buttonStyle(.plain).help("Copy response")
                 }
               }
+              if let reason = t.routing { Text(reason).font(.caption).foregroundStyle(muted) }
               if !t.note.isEmpty { Text(t.note).font(.caption).foregroundStyle(muted) }
               if let evidence = s.repositoryEvidence[t.id] {
                 DisclosureGroup("Repository lines used") {
@@ -250,10 +274,19 @@ struct Desk: View {
                 ).fixedSize(horizontal: false, vertical: true)
               }
               if !t.complete && (!s.busy || t.id != s.current?.turns.last?.id) {
-                Button("Incomplete · Reuse question") {
-                  s.draft = t.question
-                  focus = true
-                }.buttonStyle(.link).disabled(s.busy)
+                HStack {
+                  Button("Incomplete · Reuse question") {
+                    s.draft = t.question
+                    focus = true
+                  }.buttonStyle(.link).disabled(s.busy)
+                  if t.model.contains("Inkling") && s.hasReasoner {
+                    Button("Prepare GPT-OSS retry") {
+                      s.draft = t.question
+                      s.model = "oss-native"
+                      focus = true
+                    }.buttonStyle(.link).disabled(s.busy)
+                  }
+                }
               }
             }
           }
@@ -438,6 +471,12 @@ struct Desk: View {
   var preferences: some View {
     VStack(alignment: .leading, spacing: 15) {
       Text("Response preferences").font(.title2.bold())
+      if s.offersDeepRouting {
+        Toggle("Experimental Deep Routing", isOn: Binding(
+          get: { s.deepRouting }, set: { s.setRouting($0) }))
+        Text("With Model set to Auto, harder requests can use Inkling. Deep replies can take several minutes. Model choices override routing.")
+          .font(.caption).foregroundStyle(muted)
+      }
       Text(
         "Auto checks supported examples in new chats. Direct uses a short prompt. Pick a specialist for detailed instructions or a model to bypass the checks. Choices reset when you switch chats. “Quick answer” can use the lighter model. Find docs searches the bundled references without a model."
       )

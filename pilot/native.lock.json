@@ -39,6 +39,11 @@
     "sha256": "159cbe46419de02dfaafe02d65c22664a25dddfd3653148e7b9886b5ee70e457",
     "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b13723/include/llama.h"
   },
+  "inkling.gguf": {
+    "bytes": 15733756512,
+    "sha256": "374970bf6f151fc50da49419751c3e77b82e373a3b9445ded617bd386cd12163",
+    "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Mainline_Support/Inkling-2-Mini-UD-IQ4_XS.gguf_file"
+  },
   "llama.tar.gz": {
     "bytes": 17924307,
     "sha256": "41af26b56ca9db03d9576e5f77adb13d20e6ab70be7d6634591b8f088d05fdb6",

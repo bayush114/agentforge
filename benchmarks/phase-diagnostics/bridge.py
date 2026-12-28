@@ -11,36 +11,26 @@ def instrument(source, dense_gpu_layers=28):
     if dense_gpu_layers not in (28, 44):
         raise ValueError("Only the two measured dense GPU placements are supported")
     edits = (
-        ("int position;", """int position;
-using PhaseCallback = void (*)(const char *);
-PhaseCallback phase_callback;
-void phase(const char *name) { if (phase_callback) phase_callback(name); }"""),
         ('extern "C" {', """extern "C" {
-void forge_phase_hook(PhaseCallback callback) {
-    phase_callback = callback;
-}
 int forge_marker(const char *text, int size) {
     llama_token tokens[8];
     if (llama_tokenize(vocab, text, size, tokens, 8, false, true) != 1) return 0;
     return llama_vocab_is_eog(vocab, tokens[0]) ? 2 : 1;
 }"""),
-        ("    llama_backend_init();", """    phase("backend_start");
+        ('    phase("backend");\n    llama_backend_init();', """    phase("backend_start");
     llama_backend_init();
     phase("backend_done");"""),
         (
             "    opts.n_gpu_layers = -1;",
             f"    opts.n_gpu_layers = cpu_experts ? 24 : {dense_gpu_layers};",
         ),
-        ("    model = llama_model_load_from_file(path, opts);", """    phase("weights_start");
+        ('    phase("weights");\n    model = llama_model_load_from_file(path, opts);', """    phase("weights_start");
     model = llama_model_load_from_file(path, opts);
     phase("weights_done");"""),
-        ("    ctx = llama_init_from_model(model, config);", """    phase("context_start");
+        ('    phase("context");\n    ctx = llama_init_from_model(model, config);', """    phase("context_start");
     ctx = llama_init_from_model(model, config);
     phase("context_done");"""),
-        ("    if (reset) {", """    if (reset) {
-        phase("prefill_start");"""),
-        ("        if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch)) return -3;", """        if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch)) return -3;
-        if (reset) phase("prefill_batch");"""),
+        ('if (reset) phase("prefill_progress");', 'if (reset) phase("prefill_batch");'),
         ("    *next = llama_sampler_sample(sampler, ctx, -1);", """    if (reset) phase("prefill_done");
     *next = llama_sampler_sample(sampler, ctx, -1);"""),
     )

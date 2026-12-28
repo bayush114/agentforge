@@ -11,10 +11,16 @@ bundle="$work/AgentForge.app"
 out="$bundle/Contents"
 mkdir -p "$out/MacOS" "$out/Resources/pilot" "$out/Resources/agentforge"
 flags=()
+minimum=14.0
 id=personal.agentforge.desktop
-if [[ "${2:-}" == "--smoke" ]]; then flags=(-D SMOKE pilot/Smoke.swift); id=personal.agentforge.smoke; fi
-swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" pilot/App.swift pilot/Session.swift pilot/Repository.swift ${flags[@]+"${flags[@]}"} -o "$out/MacOS/AgentForge"
-cp pilot/{worker,checks,native,structured,grounding,references,conversation}.py pilot/reference_notes.json pilot/worker.sb "$out/Resources/pilot"
+case "${2:-}" in
+  --smoke) flags=(-D SMOKE pilot/Smoke.swift pilot/RoutingSmoke.swift); id=personal.agentforge.smoke; minimum=15.0 ;;
+  --verified-routing) flags=(-D VERIFIED_DEEP_ROUTING) ;;
+  "") ;;
+  *) echo "Unknown build mode." >&2; exit 2 ;;
+esac
+swiftc -swift-version 5 -target "$(uname -m)-apple-macosx$minimum" pilot/App.swift pilot/Session.swift pilot/Repository.swift ${flags[@]+"${flags[@]}"} -o "$out/MacOS/AgentForge"
+cp pilot/{worker,checks,native,structured,grounding,references,conversation,routing}.py pilot/{reference_notes,native.lock}.json pilot/worker.sb "$out/Resources/pilot"
 cp agentforge/{__init__,model,evidence,retrieval}.py "$out/Resources/agentforge"
 swift pilot/Icon.swift "$work/mark.png"
 icons="$work/mark.iconset"
@@ -33,9 +39,9 @@ cat > "$out/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>AgentForge</string>
 <key>CFBundleIconFile</key><string>mark</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.4.1</string>
-<key>CFBundleVersion</key><string>6</string>
-<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>CFBundleShortVersionString</key><string>2.5.0</string>
+<key>CFBundleVersion</key><string>7</string>
+<key>LSMinimumSystemVersion</key><string>$minimum</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>

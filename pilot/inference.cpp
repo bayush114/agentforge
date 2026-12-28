@@ -10,10 +10,17 @@ const llama_vocab *vocab;
 llama_sampler *sampler;
 llama_batch_ext *batch;
 int position;
-constexpr int batch_size = 128;
+#ifndef FORGE_PREFILL_BATCH
+#define FORGE_PREFILL_BATCH 128
+#endif
+constexpr int batch_size = FORGE_PREFILL_BATCH;
+using PhaseCallback = void (*)(const char *);
+PhaseCallback phase_callback;
+void phase(const char *name) { if (phase_callback) phase_callback(name); }
 }
 
 extern "C" {
+void forge_phase_hook(PhaseCallback hook) { phase_callback = hook; }
 void forge_close() {
     if (sampler) llama_sampler_free(sampler);
     if (batch) llama_batch_ext_free(batch);
@@ -28,15 +35,21 @@ void forge_close() {
 
 int forge_load(const char *path, int cache_bits, int cpu_experts, int capacity) {
     if ((cache_bits != 8 && cache_bits != 16) || model || capacity < 512 || capacity > 12288) return 1;
+    phase("backend");
     llama_backend_init();
     auto opts = llama_model_default_params();
+#ifdef FORGE_GPU_LAYERS
+    opts.n_gpu_layers = FORGE_GPU_LAYERS;
+#else
     opts.n_gpu_layers = -1;
+#endif
     opts.load_mode = LLAMA_LOAD_MODE_MMAP;
     opts.use_extra_bufts = false;
     static const llama_model_tensor_buft_override rules[] = {
         {"\\.ffn_.*_exps\\.", ggml_backend_cpu_buffer_type()}, {nullptr, nullptr}
     };
     if (cpu_experts) opts.tensor_buft_overrides = rules;
+    phase("weights");
     model = llama_model_load_from_file(path, opts);
     if (!model) return 2;
     vocab = llama_model_get_vocab(model);
@@ -49,6 +62,7 @@ int forge_load(const char *path, int cache_bits, int cpu_experts, int capacity) 
     config.n_batch = config.n_ubatch = batch_size;
     config.n_threads = config.n_threads_batch = 4;
     config.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+    phase("context");
     ctx = llama_init_from_model(model, config);
     if (!ctx) return 3;
     batch = llama_batch_ext_init(ctx);
@@ -66,6 +80,7 @@ int forge_tokenize(const char *s, int n, int32_t *tokens, int cap) {
 
 int forge_step(int32_t *tokens, int n, int reset, int32_t *next, char *piece, int size) {
     if (reset) {
+        phase("prefill");
         llama_memory_clear(llama_get_memory(ctx), true);
         llama_sampler_reset(sampler);
         position = 0;
@@ -81,6 +96,7 @@ int forge_step(int32_t *tokens, int n, int reset, int32_t *next, char *piece, in
             ++position;
         }
         if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch)) return -3;
+        if (reset) phase("prefill_progress");
     }
     *next = llama_sampler_sample(sampler, ctx, -1);
     if (llama_vocab_is_eog(vocab, *next)) return 0;

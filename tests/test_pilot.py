@@ -186,7 +186,11 @@ class Pipe(unittest.TestCase):
 @unittest.skipUnless(sys.platform == "darwin", "macOS client")
 class Native(unittest.TestCase):
     def test_compile_both_modes(self):
-        for flags in [[], ["-D", "SMOKE", "pilot/Smoke.swift"]]:
+        for minimum, flags in [
+            ("14.0", []),
+            ("14.0", ["-D", "VERIFIED_DEEP_ROUTING"]),
+            ("15.0", ["-D", "SMOKE", "pilot/Smoke.swift", "pilot/RoutingSmoke.swift"]),
+        ]:
             subprocess.run(
                 [
                     "swiftc",
@@ -194,7 +198,7 @@ class Native(unittest.TestCase):
                     "-swift-version",
                     "5",
                     "-target",
-                    platform.machine() + "-apple-macosx14.0",
+                    platform.machine() + "-apple-macosx" + minimum,
                     "pilot/App.swift",
                     "pilot/Session.swift",
                     "pilot/Repository.swift",

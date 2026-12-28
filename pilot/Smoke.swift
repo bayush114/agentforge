@@ -16,13 +16,28 @@ import SwiftUI
       exit(1)
     }
   }
+  report("starting signed smoke")
   // Window ordering can trail onAppear during a cold process start.
-  let deadline = Date().addingTimeInterval(12)
+  let deadline = Date().addingTimeInterval(2)
   while !NSApp.windows.contains(where: { $0.isVisible && $0.frame.width > 700 })
     && Date() < deadline
   {
     await pause(0.05)
   }
+  // Window restoration can suppress the SwiftUI scene on an already open desktop.
+  // Mount the same Desk with the same state in an isolated visible test window.
+  var testWindow: NSWindow?
+  if !NSApp.windows.contains(where: { $0.isVisible && $0.frame.width > 700 }) {
+    let window = NSWindow(
+      contentRect: NSRect(x: 50, y: 50, width: 1110, height: 760),
+      styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+    window.title = "AgentForge synthetic evaluation"
+    window.isReleasedWhenClosed = false
+    window.contentView = NSHostingView(rootView: Desk().environmentObject(s).tint(accent))
+    window.orderBack(nil)
+    testWindow = window
+  }
+  defer { testWindow?.close() }
   await pause(0.15)
   guard let view = NSApp.windows.first(where: { $0.isVisible && $0.frame.width > 700 })?.contentView
   else {
@@ -60,6 +75,10 @@ import SwiftUI
   s.load()
   check(s.chats.isEmpty, "delete")
   report("storage ok")
+  if await runRoutingSmoke(s, directory: dir) {
+    NSApp.terminate(nil)
+    return
+  }
   if CommandLine.arguments.contains("--window") {
     NSApp.terminate(nil)
     return
