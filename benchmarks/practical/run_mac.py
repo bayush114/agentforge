@@ -28,7 +28,7 @@ def memory():
     return int(pressure), float(re.search(r"used = ([\d.]+)M", swap)[1])
 
 
-def run_batch(app, cases, no_verify, histories=None):
+def run_batch(app, cases, no_verify, histories=None, *, worker_stderr=None):
     code = app.resolve() / "Contents/Resources"
     home = Path.home()
     runtime = home / "Library/Application Support/AgentForge/Runtime"
@@ -69,7 +69,7 @@ def run_batch(app, cases, no_verify, histories=None):
         env=env,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL if worker_stderr is None else worker_stderr,
         text=True,
     ) as proc:
         inbox = Queue()

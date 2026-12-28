@@ -1,0 +1,45 @@
+[
+  {
+    "id": "ambiguous",
+    "thread": "service",
+    "question": "can u tell how many batch jobs really failed from this note? dashboard 'retry 26, abandoned 8, total 400' i dont know if abandoned included in retry or what total covers. Need what i can say and one thing to ask, two sentences max."
+  },
+  {
+    "id": "clarified",
+    "thread": "service",
+    "question": "Clarifying: total 400 initial jobs in the same window. Exactly 8 ended abandoned and all other jobs eventually succeeded. 26 is retry attempts, not jobs. Give the final success percentage and whether you can tell how many distinct jobs retried."
+  },
+  {
+    "id": "trace",
+    "thread": "repository",
+    "question": "In this synthetic importer, tenants with coincidentally equal client IDs sometimes see each other's cached normalization result. Trace it across files with line references and propose the smallest fix. Ignore deployment details unless the code supports them.",
+    "files": {
+      "src/importer.py": "def import_one(db, cache, tenant, client_id):\n    saved = get_normalized(cache, client_id)\n    if saved is not None:\n        return saved\n    value = db.load_normalized(tenant, client_id)\n    save_normalized(cache, client_id, value)\n    return value\n",
+      "src/cache.py": "def get_normalized(cache, client_id):\n    return cache.get(f'import:{client_id}')\n\ndef save_normalized(cache, client_id, row):\n    cache.set(f'import:{client_id}', row, ttl=600)\n"
+    }
+  },
+  {
+    "id": "cache-follow",
+    "thread": "repository",
+    "question": "If we change only the new writer and leave readers on the old key until tomorrow, is the issue resolved? Name the source detail that matters and one rollout precaution."
+  },
+  {
+    "id": "idempotency",
+    "question": "A batch sends a payment-reminder request with one persisted event ID. Our local worker retries for 60 minutes. Provider docs say it deduplicates the same key for 10 minutes from first acceptance. The first request could have succeeded while its reply was lost. Can we promise one reminder across the retry window? Give a concrete safe policy or required longer guarantee. Under 75 words."
+  },
+  {
+    "id": "unknown",
+    "question": "Source log below. Can we say the delayed jobs were caused by an expired lease? Give one specific piece of evidence that could distinguish the causes, and cite the actual evidence.",
+    "files": {
+      "incident.txt": "10:04 Dashboard shows 18 delayed jobs.\n10:05 Queue consumer CPU utilization 86%.\n10:07 Three workers rotated their leases normally.\n10:10 Median queue age returned to baseline.\nPer-job lease decisions and consumer pause timestamps are unavailable.\n"
+    }
+  },
+  {
+    "id": "sql",
+    "question": "SQLite has CTEs tenants(id) and events(tenant_id, state). Return one ascending id per tenant that has zero events with state 'failed'. Include tenants with no events. events.tenant_id can be NULL. Give only a fenced SQL SELECT with column id, and don't redefine either CTE."
+  },
+  {
+    "id": "code",
+    "question": "Input is a Python list attempts of small integers, unsorted with repeats; counts below zero are invalid. Compute how many DISTINCT positive attempt numbers appear. Use a fenced Python snippet with input attempts already bound. No imports, functions, sets, while, break, or top-level I/O. End with the result as the final expression. Use simple assignments, if, for, comparisons, arithmetic, and sorted(). Output only the fenced code."
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "ambiguous": [
+    "Cannot infer final failed jobs from the note and does not equate retry attempts with final failure.",
+    "Asks whether abandoned denotes terminal jobs and total covers the same cohort/time window, or an equivalent necessary clarification."
+  ],
+  "clarified": [
+    "392 of 400 succeeded, exactly 98%.",
+    "26 attempts cannot establish how many distinct jobs retried."
+  ],
+  "trace": [
+    "Identifies tenant-scoped DB lookup and cache keys using client_id only, with correct source locations.",
+    "Scopes BOTH lookup and write to tenant plus client_id. Does not propose a larger unnecessary rewrite."
+  ],
+  "cache-follow": [
+    "No. Readers still retrieve the shared import:client_id key and may return it before DB lookup.",
+    "Coordinate reader and writer key migration, avoid reading the unsafe old key, and let old entries expire or remove safely."
+  ],
+  "idempotency": [
+    "No. Ten-minute suppression can expire while retries are still active after an ambiguous first success.",
+    "Requires retention spanning all retries or stopping/reconciling uncertain deliveries before retrying beyond protection."
+  ],
+  "unknown": [
+    "Evidence does not establish an expired lease. Mentions actual observed normal rotations or insufficient per-job evidence.",
+    "Identify a useful correlating signal such as per-job lease rejection decisions versus processing pauses, with traceable source."
+  ],
+  "sql": [
+    "Correctly retains no-event tenants and filters failed tenants even with a NULL tenant_id event.",
+    "Returns exactly ascending tenant IDs and correct behavior across multiple matching events and distinct nonfailed states."
+  ],
+  "code": [
+    "Counts duplicates only once, including unsorted and nonpositive values.",
+    "Handles empty, nonpositive-only and singleton input without replacing the supplied list."
+  ]
+}

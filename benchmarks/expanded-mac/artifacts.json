@@ -1,0 +1,43 @@
+{
+  "models": {
+    "qwen4": {
+      "url": "https://huggingface.co/litert-community/Qwen4-35B-A3B/resolve/c017222d97169f258e9584a4c13ece26bdce938b/qwen4-35b-a3b-q3.litertlm",
+      "bytes": 26758283264,
+      "sha256": "ed6b2aef49b0e546fb302340f5e456ea6b00421c5b3de255b9995f74d41f72bc",
+      "file": "qwen4.litertlm"
+    },
+    "qwen38": {
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/acb953b129cc8c4f412388eef58489503e5eabe8/Qwen3.8-27B-UD-IQ4_XS.gguf",
+      "bytes": 14352911264,
+      "sha256": "4b194b34ecec99fdfb74caef84445ccd01c987de87d96ae8ca50dc434b4b0a38",
+      "file": "qwen38.gguf"
+    },
+    "inkling": {
+      "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Mainline_Support/Inkling-2-Mini-UD-IQ4_XS.gguf_file",
+      "bytes": 15733756512,
+      "sha256": "374970bf6f151fc50da49419751c3e77b82e373a3b9445ded617bd386cd12163",
+      "file": "inkling.gguf"
+    }
+  },
+  "runtimes": {
+    "litert-api": {
+      "url": "https://files.pythonhosted.org/packages/e8/82/0907a6286c28d78461be48517e27cec8b5537dbc84b43ff01793a8745b13/litert_lm_api-0.21.0-py3-none-macosx_12_0_arm64.whl",
+      "sha256": "dea8e951c0d3ee071b5699d28b21d3029b100bb5096340984e8250f2d5c05a42"
+    },
+    "opencode": {
+      "url": "https://github.com/anomalyco/opencode/releases/download/v2.6.7/opencode-darwin-arm64.zip",
+      "bytes": 113797936,
+      "sha256": "d9e33dc8611784f98bfdf290a43fa3cd08c6c3da81e241bea583fe09c728ce51"
+    },
+    "aider-chat": {
+      "url": "https://files.pythonhosted.org/packages/75/f7/e20749d9a510673e7adf910b005e3efe4ceaf9c194f1dd40d6931a3f34b9/aider_chat-0.86.2-py3-none-any.whl",
+      "bytes": 377009,
+      "sha256": "64f6a0c66c9f4633ad9f479bca3e64ebcba02b9da03c6b604b74a44736b2416e"
+    },
+    "lm-studio": {
+      "url": "https://installers.lmstudio.ai/darwin/arm64/0.4.32-3/LM-Studio-0.4.32-3-arm64.dmg",
+      "bytes": 702233197,
+      "sha256": "5b0eca578539512bfe88159b19c21ca808d44f8c6fe87295456afeeff19cefa2"
+    }
+  }
+}
