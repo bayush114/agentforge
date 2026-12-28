@@ -15,10 +15,13 @@ def main():
     args = argparse.ArgumentParser()
     args.add_argument("bundle", type=Path)
     args.add_argument("mode", choices=("baseline", "pilot"))
+    args.add_argument("--scenario", choices=("sqlite", "stream"))
     opts = args.parse_args()
     scenarios = json.loads((HERE / "scenarios.json").read_text())
     cases = []
     for group in scenarios:
+        if opts.scenario and group["id"] != opts.scenario:
+            continue
         files = group["files"]
         context = (
             {

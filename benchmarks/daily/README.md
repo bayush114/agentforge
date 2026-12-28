@@ -13,6 +13,8 @@ bash pilot/build.sh /private/path/smoke --smoke
 open -W -n --stdout /private/path/smoke/smoke.log /private/path/smoke/AgentForge.app --args --daily
 ```
 
+For a diagnostic replay of just one complete conversation, pass `--scenario sqlite` or `--scenario stream`. A replay from a known evaluation case diagnoses a change and should be reported separately from fresh results.
+
 The smoke mode uses temporary history and a synthetic Git marker. It checks source filtering, symlink and hard-link omission, local reference lookup, persistence of an explicit learning choice and in-memory scope after switching. For an additional live source answer in this disposable app use `--daily-live`. Keep runs sequential to avoid competing inference jobs. The worker uses its actual sandbox, and the harness respects the 120-second and pressure guards. A timed-out turn receives no second attempt. The next request retains only earlier completed exchanges.
 
 Score the two substantive criteria on each visible complete answer. Score follow-ups separately and check evidence receipts, source citations and new material errors. This is a two-scenario, single-author qualitative comparison. Snapshot selection and references can improve grounded reasoning on covered cases. A small study on one model and host does not establish reliability on arbitrary repositories.

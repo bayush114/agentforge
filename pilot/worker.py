@@ -227,8 +227,14 @@ def prepare(
     if learning:
         system += "\nLearning preference: " + learning
     search_text = conversation.query(req)
-    hits = references.search(search_text) if req.get("reference_notes") else []
     data = conversation.files(req) if repo_files is None else repo_files
+    hits = references.search(search_text) if req.get("reference_notes") else []
+    if req.get("reference_notes") and data and not hits:
+        _, related = conversation.excerpts(data, search_text, 1800)
+        code = "\n".join(
+            body for name, body in related.items() if not name.endswith(".md")
+        )
+        hits = references.search(search_text, code=code)
     for budget in [9000, 4800, 2000, 800] if doc or hits or data else [0]:
         ref_budget = min(3200, budget // 3 if doc or data else budget)
         ref_text, shown = references.excerpt(hits, ref_budget)

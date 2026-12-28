@@ -87,7 +87,7 @@ def index():
     return entries, counts
 
 
-def search(query):
+def search(query, *, code=""):
     query_terms = keywords(query[:20000])
     entries, counts = index()
     scopes = [
@@ -97,6 +97,7 @@ def search(query):
     ]
     if not query_terms:
         return []
+    code_terms = keywords(code[:1600]) if scopes else set()
     results = []
     for row, labels, nearby in entries:
         if not compatible_version(row["scope"], query):
@@ -110,9 +111,15 @@ def search(query):
         matched = query_terms & (labels | nearby)
         distinctive = {word for word in exact if counts[word] == 1 and len(word) >= 6}
         # A platform name alone cannot support a recommendation.
-        matched_topic = matched - keywords(row["scope"])
+        scope_terms = keywords(row["scope"])
+        matched_topic = matched - scope_terms
         if not exact or not matched_topic or (len(matched) < 2 and not distinctive):
-            continue
+            # Source text may identify an API within the user's named platform.
+            # It cannot supply a platform or override a requested version.
+            inferred = (code_terms & labels) - scope_terms
+            if len(inferred) < 2:
+                continue
+            exact = matched = inferred
         rank = sum(
             math.log1p(len(entries) / counts[word]) * (2.0 if word in exact else 0.7)
             for word in matched

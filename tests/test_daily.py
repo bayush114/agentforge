@@ -40,6 +40,43 @@ class DailyPilot(unittest.TestCase):
         self.assertIn("py-task", source)
         self.assertNotIn("sqlite-wal", source)
 
+    def test_named_platform_can_find_notes_from_related_source(self):
+        req = {
+            "question": "What causes Node.js to repeat a message under load?",
+            "daily_context": True,
+            "reference_notes": True,
+            "repository": {
+                "transport.ts": (
+                    "import { once } from 'node:events';\n"
+                    "export async function send(pipe, message) {\n"
+                    "  if (!pipe.write(message)) await once(pipe, 'drain');\n"
+                    "}\n"
+                ),
+            },
+        }
+        base = dict(req, repository={})
+        for case, expected in (
+            (req, True),
+            (base, False),
+            (
+                dict(req, question=req["question"].replace("Node.js", "Node.js 22")),
+                False,
+            ),
+            (dict(req, reference_notes=False), False),
+            (
+                dict(
+                    req, repository={"notes.md": next(iter(req["repository"].values()))}
+                ),
+                False,
+            ),
+        ):
+            with self.subTest(
+                question=case["question"], files=list(case["repository"])
+            ):
+                source = {}
+                worker.prepare(case, "Debug", lambda rows: rows, reference_lines=source)
+                self.assertEqual("node-stream" in source, expected)
+
     def test_short_followups_still_recover_the_latest_concrete_topic(self):
         req = {
             "daily_context": True,
