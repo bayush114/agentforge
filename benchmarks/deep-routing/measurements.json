@@ -1,0 +1,193 @@
+{
+  "baseline": {
+    "total": 14,
+    "out_of": 28,
+    "difficult": 4,
+    "difficult_out_of": 14,
+    "unsupported_claims": 8,
+    "per_case": {
+      "definition": 2,
+      "extract": 2,
+      "cohort": 1,
+      "cohort-follow": 2,
+      "lease-trace": 1,
+      "lease-follow": 1,
+      "python": 0,
+      "sql": 2,
+      "incident": 0,
+      "architecture": 0,
+      "isolation": 0,
+      "migration": 1,
+      "check": 2,
+      "routine": 0
+    },
+    "behavior": {
+      "python": [
+        0,
+        0
+      ],
+      "sql": [
+        1,
+        1
+      ]
+    },
+    "source_grounding": {
+      "extract": 1,
+      "lease-trace": 0,
+      "incident": 0
+    },
+    "observed_route": {
+      "definition": "regular",
+      "extract": "regular",
+      "cohort": "regular",
+      "cohort-follow": "regular",
+      "lease-trace": "regular",
+      "lease-follow": "regular",
+      "python": "regular",
+      "sql": "regular",
+      "incident": "regular",
+      "architecture": "regular",
+      "isolation": "regular",
+      "migration": "regular",
+      "check": "check",
+      "routine": "regular"
+    },
+    "incomplete": {
+      "python": "No visible response. Try a shorter request or select a different local model."
+    },
+    "memory_normal": true,
+    "performance": {
+      "regular/cold": {
+        "turns": 1,
+        "median_elapsed_s": 18.493,
+        "median_first_visible_s": 17.0,
+        "peak_worker_rss_gib": 8.801,
+        "peak_swap_growth_mib": 0.0
+      },
+      "regular/warm": {
+        "turns": 12,
+        "median_elapsed_s": 20.445,
+        "median_first_visible_s": 5.289,
+        "peak_worker_rss_gib": 9.771,
+        "peak_swap_growth_mib": 0.0
+      },
+      "check/model-free": {
+        "turns": 1,
+        "median_elapsed_s": 0.211,
+        "median_first_visible_s": 0.051,
+        "peak_worker_rss_gib": 9.502,
+        "peak_swap_growth_mib": 0.0
+      }
+    }
+  },
+  "route": {
+    "total": 23,
+    "out_of": 28,
+    "difficult": 13,
+    "difficult_out_of": 14,
+    "unsupported_claims": 1,
+    "per_case": {
+      "definition": 2,
+      "extract": 2,
+      "cohort": 2,
+      "cohort-follow": 2,
+      "lease-trace": 2,
+      "lease-follow": 2,
+      "python": 0,
+      "sql": 2,
+      "incident": 2,
+      "architecture": 1,
+      "isolation": 2,
+      "migration": 2,
+      "check": 2,
+      "routine": 0
+    },
+    "behavior": {
+      "python": [
+        0,
+        0
+      ],
+      "sql": [
+        1,
+        1
+      ]
+    },
+    "source_grounding": {
+      "extract": 1,
+      "lease-trace": 1,
+      "incident": 1
+    },
+    "observed_route": {
+      "definition": "regular",
+      "extract": "regular",
+      "cohort": "clarify",
+      "cohort-follow": "regular",
+      "lease-trace": "deep",
+      "lease-follow": "deep",
+      "python": "regular",
+      "sql": "regular",
+      "incident": "deep",
+      "architecture": "deep",
+      "isolation": "deep",
+      "migration": "deep",
+      "check": "check",
+      "routine": "regular"
+    },
+    "incomplete": {
+      "python": "No visible response. Try a shorter request or select a different local model."
+    },
+    "memory_normal": true,
+    "performance": {
+      "regular/cold": {
+        "turns": 1,
+        "median_elapsed_s": 10.939,
+        "median_first_visible_s": 9.666,
+        "peak_worker_rss_gib": 8.705,
+        "peak_swap_growth_mib": 0.0
+      },
+      "regular/warm": {
+        "turns": 3,
+        "median_elapsed_s": 6.111,
+        "median_first_visible_s": 4.198,
+        "peak_worker_rss_gib": 9.741,
+        "peak_swap_growth_mib": 0.0
+      },
+      "clarify/model-free": {
+        "turns": 1,
+        "median_elapsed_s": 0.206,
+        "median_first_visible_s": 0.031,
+        "peak_worker_rss_gib": 9.416,
+        "peak_swap_growth_mib": 0.0
+      },
+      "deep/switch": {
+        "turns": 2,
+        "median_elapsed_s": 145.929,
+        "median_first_visible_s": 81.76,
+        "peak_worker_rss_gib": 10.725,
+        "peak_swap_growth_mib": 0.0
+      },
+      "deep/warm": {
+        "turns": 4,
+        "median_elapsed_s": 145.849,
+        "median_first_visible_s": 92.854,
+        "peak_worker_rss_gib": 10.778,
+        "peak_swap_growth_mib": 0.0
+      },
+      "regular/switch": {
+        "turns": 2,
+        "median_elapsed_s": 46.676,
+        "median_first_visible_s": 14.875,
+        "peak_worker_rss_gib": 10.298,
+        "peak_swap_growth_mib": 0.0
+      },
+      "check/model-free": {
+        "turns": 1,
+        "median_elapsed_s": 0.209,
+        "median_first_visible_s": 0.066,
+        "peak_worker_rss_gib": 9.776,
+        "peak_swap_growth_mib": 0.0
+      }
+    }
+  },
+  "route_mismatches": {}
+}

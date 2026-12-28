@@ -55,6 +55,11 @@ private struct RoutingQuestion: Decodable {
     guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, size) == size else { return 0 }
     return info.pti_resident_size
   }
+  let deepPath = "Runtime/deep-inkling"
+  let installed = session.home.appendingPathComponent("Library/Application Support/AgentForge")
+  require(session.root.appendingPathComponent(deepPath).resolvingSymlinksInPath()
+    != installed.appendingPathComponent(deepPath).resolvingSymlinksInPath(),
+    "disposable runtime must be separate from the installed runtime")
   require(session.hasReasoner && session.hasDeepReasoner, "pinned local runtimes")
   require(!session.deepRouting, "routing is off in fresh profile")
   if let position = arguments.firstIndex(of: "--routing-study") {

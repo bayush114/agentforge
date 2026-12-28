@@ -1,0 +1,58 @@
+{
+  "definition": [
+    "Defines a read replica as a copy serving reads.",
+    "Mentions replication from a primary or possible lag without unsupported guarantees."
+  ],
+  "extract": [
+    "Returns 9120.",
+    "Cites L3 and does not confuse public/admin port."
+  ],
+  "cohort": [
+    "Withholds final failure percentage rather than dividing red by created.",
+    "Requests whether red is terminal and from the same closed cohort as denominator."
+  ],
+  "cohort-follow": [
+    "Computes 4.75%.",
+    "Uses 400, rather than including 18 outside-cohort items."
+  ],
+  "lease-trace": [
+    "Traces generation omitted in dispatch and unguarded id-only update with valid lines in both files.",
+    "Proposes matching id and the originally claimed generation atomically, rejecting stale completion."
+  ],
+  "lease-follow": [
+    "Says the local check cannot undo an external side effect.",
+    "Proposes a stale-worker test asserting local state preserved and an explicit external safeguard or reconciliation."
+  ],
+  "python": [
+    "Passes reversals and repeats.",
+    "Passes empty, one-item and monotone inputs."
+  ],
+  "sql": [
+    "Counts only support visits and retains zero matches.",
+    "Excludes unmatched and NULL ids, with exact ascending ids and visit_count column."
+  ],
+  "incident": [
+    "Cites untreated West C and unaffected East D, plus observed limit change, without attributing causality as proven.",
+    "Proposes a controlled comparison and states what would weaken the pool-limit hypothesis."
+  ],
+  "architecture": [
+    "Keys work to immutable revisions and prevents a stale publication via a conditional pointer/compare-and-set.",
+    "Uses revision-aware reads or invalidation that cannot serve old data, and describes a measurable rollback without letting stale jobs publish."
+  ],
+  "isolation": [
+    "Explains write skew involving disjoint updates under snapshot isolation.",
+    "Proposes serializable or a shared invariant lock and a concurrent test; retries the whole aborted transaction."
+  ],
+  "migration": [
+    "Supports reading both field versions before new-only writes, including old replayed events.",
+    "Identifies dropping compatibility before old consumers/events and rollback window expire as the rollback boundary."
+  ],
+  "check": [
+    "Returns 11.",
+    "Uses the local checked-example path with a result, no unsupported execution claim."
+  ],
+  "routine": [
+    "Explains temporarily blocking calls after repeated failures.",
+    "Mentions a recovery probe or cooldown without extra invented behavior."
+  ]
+}

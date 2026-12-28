@@ -30,6 +30,7 @@ int forge_marker(const char *text, int size) {
         ('    phase("context");\n    ctx = llama_init_from_model(model, config);', """    phase("context_start");
     ctx = llama_init_from_model(model, config);
     phase("context_done");"""),
+        ('phase("prefill");', 'phase("prefill_start");'),
         ('if (reset) phase("prefill_progress");', 'if (reset) phase("prefill_batch");'),
         ("    *next = llama_sampler_sample(sampler, ctx, -1);", """    if (reset) phase("prefill_done");
     *next = llama_sampler_sample(sampler, ctx, -1);"""),

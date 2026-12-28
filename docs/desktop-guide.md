@@ -7,10 +7,16 @@
 1. Leave **Specialist** and **Model** on **Auto**. Ask “Explain an isolation anomaly with two transactions and quiz me.” Choose Send or press Command–Return. The first answer includes local model startup. The role and model appear above each reply.
 2. Ask a follow-up. Each chat has its own recent context. Command–N starts a new one. Search the sidebar to find an older conversation. The guidance under the sliders button applies until you change chats.
 3. Choose **Attach text** with a personal UTF-8 `.txt`, `.md` or `.markdown` file up to 128 KiB. A new chat opens if you were already talking. Ask “What changed, which lines support it, and what is missing?” Open the file chip to compare numbered lines. An excerpts label means only part of the document fit. Citations are generated and may be wrong.
-4. Try “Review this pseudocode for races” or “Design a rollout with rollback criteria.” Select a role manually if Auto misses your intent. Code in a reply is an untested suggestion. This app cannot access a repository, run tests, apply changes or open links.
+4. Try “Review this pseudocode for races” or “Design a rollout with rollback criteria.” Select a role manually if Auto misses your intent. Code in a reply is an untested suggestion. Use the separate terminal edition for approved code execution or edits. The Mac app can read a personal repository snapshot you explicitly select.
 5. **Stop** ends a generation and releases the worker. **Unload model** releases it between questions. It also unloads automatically after five idle minutes. Command–Q or closing the window quits the app. There is no background server to manage.
 
 When installed, **GPT-OSS 20B** is the default for model answers. **Direct** means a short first-turn prompt. Attachments, follow-ups, style preferences and manual specializations use the longer guidance. **Qwen3.5 9B** remains available for a quicker start and a larger input budget. It remains the default without the optional GGUF runtime. For brief general or learning questions without attachments, “Quick answer” or “Fast reply” at the start of a new chat can select the smaller cached 7B. If only 7B is installed, short simple questions may fall back to it. An unavailable explicit model or harder task never falls back to an external service. Manual choices apply until you change the conversation.
+
+## Choose Deep Reasoning
+
+If the optional Inkling runtime is installed, select **Deep Reasoning · Inkling** from **Model** when analyzing a production failure, migration or cross-file concurrency bug. Include the facts you have, then ask for the evidence behind the diagnosis and what would disprove it. Check the cited source lines and validate any suggested change independently. GPT-OSS remains the default for everyday questions. Choose Deep Reasoning explicitly in the released build. See the [evaluation](deep-routing-validation.md) for typical wait times and known failure cases.
+
+Inkling can spend a minute or more before displaying text. The status line distinguishes switching, warming, reading context and generating. The worker is limited to 420 seconds on a cold turn and 180 seconds on a warm turn. **Stop** releases it and saves the question. A failed start can lead to one clearly labeled GPT-OSS attempt. A pressure stop, an elapsed deadline or a partially visible answer requires you to choose whether to retry.
 
 ## Get a checkable answer
 
@@ -61,7 +67,7 @@ Personal material only. Keep company data, secrets and regulated information out
 
 The attachment picker rejects common secret markers, linked files and known cloud locations. This is a precaution with false positives and negatives. Choose a fully local file and check the contents first. Remove an attachment to stop sending that copy on future turns. Quoted material can persist in prior messages. Use the sidebar trash button and confirm to remove the conversation and its saved attachment from live history. This leaves the original file and existing backups alone.
 
-Every answer is generated locally. Check calculations, compare source lines and test suggestions independently. Recent complete exchanges are prioritized within 4,608 prompt tokens on GPT-OSS and 8,192 on Qwen. These budgets include all instructions, the question, history and any excerpts. Incomplete replies are excluded. Output is bounded at 1,536 tokens, including internal reasoning, or 120 seconds including startup. If a task is too large, ask for one section at a time.
+Every answer is generated locally. Check calculations, compare source lines and test suggestions independently. Recent complete exchanges are prioritized within 4,608 prompt tokens on GPT-OSS and Inkling, and 8,192 on Qwen. These budgets include all instructions, the question, history and any excerpts. Incomplete replies are excluded. Output is bounded at 1,536 tokens, including internal reasoning, and a wall-time limit including startup. If a task is too large, ask for one section at a time.
 
 ## Troubleshooting
 
@@ -88,6 +94,8 @@ uv pip sync --python "$runtime/bin/python" requirements-mac.lock
 # Recommended for reasoning on a compatible Apple silicon Mac with enough headroom.
 # Downloads approximately 12.1 GB. Verify free disk space and review the model terms.
 "$runtime/bin/python" -BI pilot/setup_native.py oss-native
+# Optional Deep Reasoning runtime. Allow at least 35 GB of free disk for setup.
+"$runtime/bin/python" -BI pilot/setup_native.py inkling
 # Optional second MLX model
 "$runtime/bin/python" -m agentforge download --model 7b
 bash pilot/build.sh
@@ -95,6 +103,8 @@ open "$HOME/Applications/AgentForge.app"
 ```
 
 The GPT-OSS installer verifies pinned weights and llama.cpp, compiles the bridge with clang++ and refuses to replace an existing gguf directory. Use `--offline-source /path/to/artifacts` with the exact filenames and `include` tree from [the lock](../pilot/native.lock.json) for a fully offline install. To temporarily disable this engine, quit, move the gguf directory aside in Finder and reopen. Restoring it re-enables the engine. Keep a known-good copy when updating. If a bridge update changes its ABI, rebuild it alongside the old runtime and replace the directory only while the app is closed.
+
+Inkling is installed separately under `Runtime/deep-inkling`. The build pins the public Apache-2.0 weights and uses a local receipt tied to the verified file. Quit first if you need to move that directory aside. GPT-OSS remains available independently.
 
 The bundle uses a local ad hoc signature. The existing runtime and weights remain compatible. It is built on the Mac and has no updater. Do not disable Gatekeeper or sandbox protections. A newly installed Mac should run the synthetic checks before using real material.
 

@@ -1,0 +1,89 @@
+[
+  {
+    "id": "definition",
+    "path": "regular",
+    "question": "What is a read replica? Answer in one sentence."
+  },
+  {
+    "id": "extract",
+    "path": "regular",
+    "document": "Service listeners:\npublic: 8443\nhealth: 9120\nadmin: 9444",
+    "question": "Extract the health port from the attached note and cite its line. Keep it to one sentence."
+  },
+  {
+    "id": "cohort",
+    "thread": "report",
+    "path": "clarify",
+    "difficult": true,
+    "question": "Need to publish the failure pct. panell says 'created 418 / red 19 / retries 77'. red mgiht still be active and attempts can repeat. What's the final failure rate? If anything is missing tell me briefly."
+  },
+  {
+    "id": "cohort-follow",
+    "thread": "report",
+    "path": "regular",
+    "question": "Confirmed: exactly 400 unique items in this closed cohort, 19 terminal failures, the rest succeeded. The other 18 created items were outside the cohort. What percentage failed?"
+  },
+  {
+    "id": "lease-trace",
+    "thread": "lease",
+    "path": "deep",
+    "difficult": true,
+    "question": "Trace why a concurrent reclaim lets an old worker mark the new owner's job complete. Cite both source files and propose the smallest guarded update.",
+    "repository": {
+      "src/dispatch.ts": "import { complete } from './store';\nexport async function dispatch(job, db) {\n  const result = await build(job.inputs);\n  await complete(db, job.id, result);\n}\n",
+      "src/store.ts": "export async function complete(db, id, result) {\n  await db.run('UPDATE jobs SET result=?, state=? WHERE id=?', result, 'done', id);\n}\n// Reclaim increments generation before another worker starts.\n// The job argument carries the generation originally claimed.\n"
+    }
+  },
+  {
+    "id": "lease-follow",
+    "thread": "lease",
+    "path": "deep",
+    "difficult": true,
+    "question": "If the old worker already wrote to a remote storage service, will a local generation check undo that write? Explain the boundary and one targeted regression test."
+  },
+  {
+    "id": "python",
+    "path": "regular",
+    "question": "Python receives a list called readings. Count adjacent decreases, ignoring the first reading. Return the count as the final expression of one fenced Python block. Use assignments, for, comparisons and if only. No calls, imports, Boolean operators or reassignment of readings."
+  },
+  {
+    "id": "sql",
+    "path": "regular",
+    "question": "SQLite CTEs are customers(id) and visits(customer_id, intent). Return each customer id with visit_count of visits whose intent is 'support'. Include customers with zero matches; ignore unmatched and NULL customer_id. Sort by id. Return only a fenced SQL SELECT without redefining the CTEs."
+  },
+  {
+    "id": "incident",
+    "path": "deep",
+    "difficult": true,
+    "document": "10:00 West A and B got a new build; West C stayed old.\n10:02 East D also got the new build.\n10:07 West A, B and C saturated their connection pools. East D stayed flat.\n10:08 Metrics show the West pool limit changed from 80 to 16 before the saturation.\nThe export lacks equivalent traffic measurements across regions.",
+    "question": "Diagnose this production incident. Can we attribute pool saturation to the release? Cite lines, separate observation from hypothesis, and propose a comparison that could falsify your leading cause."
+  },
+  {
+    "id": "architecture",
+    "path": "deep",
+    "difficult": true,
+    "question": "Design a multi-service thumbnail pipeline. Source files can change while work is in flight. Readers must never serve an older image after a newer revision is published, and workers can crash. Describe the version boundary, which update is atomic, how caching behaves and a verifiable rollback."
+  },
+  {
+    "id": "isolation",
+    "path": "deep",
+    "difficult": true,
+    "question": "Explain this concurrent transaction race and a fix. The rule is at least one reviewer stays on call. Two transactions each read both reviewers and remove their own on-call flag if the other is on. Each updates a different row under snapshot isolation. Give one regression test and explain what to retry."
+  },
+  {
+    "id": "migration",
+    "path": "deep",
+    "difficult": true,
+    "question": "Design a safe migration from event field code to status while old and new workers consume the same queue. Producers, consumers and replayed events can be on different versions. Specify the rollout order and the exact event that makes rollback unsafe."
+  },
+  {
+    "id": "check",
+    "path": "check",
+    "question": "Compute (700 + 63) // 64"
+  },
+  {
+    "id": "routine",
+    "path": "regular",
+    "question": "Define a circuit breaker in two short sentences."
+  }
+]
