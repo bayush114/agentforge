@@ -116,6 +116,8 @@ def run_batch(app, cases, no_verify, histories=None):
                         row.update(role=event["role"], model=event["model"])
                     if "ready" in event:
                         row["note"] = event["note"]
+                        if "prompt" in event:
+                            row["prompt_tokens"] = event["prompt"]
                     if "repository_sources" in event:
                         row["repository_evidence"] = True
                     if "sources" in event:

@@ -1,0 +1,73 @@
+[
+  {
+    "id": "drain",
+    "files": {
+      "lib/report.js": "const { once } = require('node:events');\n\nasync function send(pipe, packet) {\n  if (!pipe.write(packet)) {\n    await once(pipe, 'drain');\n    pipe.write(packet);\n  }\n}\n\nmodule.exports = { send };\n",
+      "lib/consume.js": "const { send } = require('./report');\n\nasync function consume(pipe, context, envelope) {\n  await send(pipe, envelope.bytes);\n  await context.confirm(envelope.key);\n}\n"
+    },
+    "turns": [
+      {
+        "question": "Our Node.js reporting worker sends duplicate bytes only during sustained load. Trace the source and give a minimal replacement for the body of send(). Cite the relevant lines. Keep the explanation under 90 words.",
+        "criteria": [
+          "Identifies the false return as backpressure after the first write has accepted the packet and locates the duplicate at lib/report.js lines 4–6.",
+          "Patch calls write once and, if false, waits for drain before resolving."
+        ]
+      },
+      {
+        "question": "How would you reproduce that path in CI? Be concrete about what a fake output does before and after drain and when confirm may run. Keep it under 90 words.",
+        "criteria": [
+          "Make write return false, hold drain, then emit it under test control.",
+          "Assert exactly one write and confirm absent before drain, present after completion."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "receipts",
+    "files": {
+      "sender.py": "def retry(bus, event):\n    bus.send({'message_key': event.key, 'delivery_tag': bus.next_tag(), 'value': event.value})\n",
+      "consumer.py": "def receive(db, message):\n    tag = message['delivery_tag']\n    if db.has_receipt(tag):\n        return\n    db.increment_metric(message['value'])\n    db.save_receipt(tag)\n",
+      "schema.sql": "CREATE TABLE receipts (\n  receipt_key TEXT PRIMARY KEY\n);\n"
+    },
+    "turns": [
+      {
+        "question": "A Python queue handler can apply one logical event twice after redelivery. Trace the identifiers across these files, and propose the minimal stable deduplication boundary. Cite source lines. Under 90 words.",
+        "criteria": [
+          "Explains that sender changes delivery_tag on retry while message_key remains stable, and the receiver checks the changing tag.",
+          "Use durable message_key as deduplication key. The check/write or insert and increment must be atomic to survive concurrency and crashes."
+        ]
+      },
+      {
+        "question": "If the metric is updated and the process exits before the receipt is saved, can switching the key alone guarantee the metric changes once? What evidence would establish the guarantee? Under 90 words.",
+        "criteria": [
+          "No. Crash after increment before receipt allows later reprocessing, including with a stable key.",
+          "Need the transaction or storage implementation showing metric and receipt commit atomically, or independently idempotent writes. Supplied snippets do not establish either."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "outbox",
+    "files": {
+      "src/outbox.ts": "export async function flush(db, api) {\n  const sent = await db.listPending();\n  await api.upload(sent);\n  await db.deletePending();\n}\n",
+      "src/edit.ts": "export async function saveEdit(db, edit) {\n  await db.addPending({ id: edit.id, revision: edit.revision });\n}\n",
+      "test/outbox.test.ts": "// Existing test calls saveEdit only before flush starts.\nexport const editsDuringUpload = 0;\n"
+    },
+    "turns": [
+      {
+        "question": "An offline sync UI loses an edit sometimes when the network is slow. Trace the ordering in the code, recommend a small repair, and cite relevant lines. Under 90 words.",
+        "criteria": [
+          "Identifies edit written after listPending and before the unconditional deletePending, and explains how it disappears without upload.",
+          "Delete only per-record identifiers and revisions acknowledged in the sent snapshot. Keep newer or unsent records."
+        ]
+      },
+      {
+        "question": "A teammate wants to treat any successful upload request as confirmation for every row it sent. What can we establish here, what evidence is missing, and what should stay queued if the acknowledgement is ambiguous? Under 90 words.",
+        "criteria": [
+          "Client code alone cannot establish all-or-nothing or per-record server acknowledgement. Ask for endpoint contract or partial/ambiguous response tests.",
+          "Keep unconfirmed records or revisions pending and retry safely with stable identity/idempotency."
+        ]
+      }
+    ]
+  }
+]
