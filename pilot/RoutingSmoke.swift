@@ -128,7 +128,7 @@ private struct RoutingQuestion: Decodable {
     let attrs = try! FileManager.default.attributesOfItem(
       atPath: directory.appendingPathComponent("routing.json").path)
     require((attrs[.posixPermissions] as? Int) == 0o600, "routing preference owner-only")
-    session.model = "inkling"
+    session.setModel("inkling")
     submit("Reply only with the word READY.")
     let deep = await response()
     require(deep.complete && deep.model.contains("Inkling"), "manual deep")
@@ -136,7 +136,7 @@ private struct RoutingQuestion: Decodable {
       && !deep.answer.contains("<|") && deep.answer.utf8.count < 64, "visible channel only")
     let inklingPid = session.child!.processIdentifier
     session.choose(nil)
-    session.model = "oss-native"
+    session.setModel("oss-native")
     submit("Design a concurrent rollout and rollback. In one sentence, name one safeguard.")
     let regular = await response()
     require(regular.complete && regular.model.contains("GPT-OSS"), "manual regular override")
@@ -146,7 +146,7 @@ private struct RoutingQuestion: Decodable {
     let paused = receipt.appendingPathExtension("isolated-smoke")
     try! FileManager.default.moveItem(at: receipt, to: paused)
     session.choose(nil)
-    session.model = "inkling"
+    session.setModel("inkling")
     submit("Reply only with the integer 4.")
     let unavailable = await response()
     try! FileManager.default.moveItem(at: paused, to: receipt)
@@ -154,7 +154,7 @@ private struct RoutingQuestion: Decodable {
       && unavailable.routing?.contains("unavailable") == true && session.current?.turns.count == 1,
       "unavailable fallback remains a single visible turn")
     session.choose(nil)
-    session.model = "inkling"
+    session.setModel("inkling")
     submit("Give one sentence about a safe rollout.")
     while session.busy && session.child?.processIdentifier == regularPid { await pause(0.05) }
     require(session.busy && session.child != nil && kill(regularPid, 0) != 0,
@@ -164,19 +164,19 @@ private struct RoutingQuestion: Decodable {
     require(!session.busy && session.child == nil && kill(cancelPid, 0) != 0
       && session.current?.turns.last?.complete == false, "cancellation releases worker")
     session.choose(nil)
-    session.model = "inkling"
+    session.setModel("inkling")
     submit("Give one sentence about change control.")
     session.watch(pressure: false)
     require(!session.busy && session.child == nil && session.notice.contains("memory pressure"),
       "memory pressure does not trigger fallback")
     session.choose(nil)
-    session.model = "inkling"
+    session.setModel("inkling")
     submit("Give one sentence about a canary.")
     session.expireForSmoke()
     require(!session.busy && session.child == nil && session.notice.contains("time limit"),
       "elapsed cap releases worker")
     session.choose(nil)
-    session.model = "oss-native"
+    session.setModel("oss-native")
     submit("Reply only with the word RECOVERED.")
     let recovered = await response()
     require(recovered.complete && recovered.answer.uppercased().contains("RECOVERED"),

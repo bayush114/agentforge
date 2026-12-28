@@ -31,6 +31,7 @@ let muted = Color.secondary
           #if SMOKE
             let evaluation = CommandLine.arguments.contains("--routing-study")
               || CommandLine.arguments.contains("--routing-controls")
+              || CommandLine.arguments.contains(where: { $0.hasPrefix("--prefs-") })
           #else
             let evaluation = false
           #endif
@@ -176,9 +177,9 @@ struct Desk: View {
       Picker("Specialist", selection: $s.role) {
         ForEach(Session.roles, id: \.self) { Text($0).tag($0) }
       }.fixedSize().disabled(s.busy)
-      Picker("Model", selection: $s.model) {
+      Picker("Model", selection: Binding(get: { s.model }, set: { s.setModel($0) })) {
         Text("Auto").tag("Auto")
-        if s.hasReasoner { Text("GPT-OSS 20B").tag("oss-native") }
+        if s.hasReasoner || s.model == "oss-native" { Text("GPT-OSS 20B").tag("oss-native") }
         if s.hasDeepReasoner || s.model == "inkling" {
           Text("Deep Reasoning · Inkling").tag("inkling")
         }
@@ -282,7 +283,7 @@ struct Desk: View {
                   if t.model.contains("Inkling") && s.hasReasoner {
                     Button("Prepare GPT-OSS retry") {
                       s.draft = t.question
-                      s.model = "oss-native"
+                      s.setModel("oss-native")
                       focus = true
                     }.buttonStyle(.link).disabled(s.busy)
                   }
@@ -350,9 +351,14 @@ struct Desk: View {
           .buttonStyle(.plain).disabled(s.busy).help(
             "Preview a read-only personal Git checkout snapshot")
           if s.role != "Find docs" {
-            Toggle("Auto docs", isOn: $s.referenceNotes)
+            Toggle("Auto docs", isOn: Binding(
+              get: { s.referenceNotes }, set: { s.setReferenceNotes($0) }))
               .toggleStyle(.checkbox).disabled(s.busy)
-              .help("Include relevant bundled technical summaries in the next local model reply.")
+              .help("Use relevant bundled technical summaries for this conversation.")
+            if s.hasReferenceNotesOverride {
+              Button("Use default") { s.setReferenceNotes(nil) }
+                .buttonStyle(.link).font(.caption).disabled(s.busy)
+            }
           }
           Spacer()
           if s.busy {
@@ -477,8 +483,11 @@ struct Desk: View {
         Text("With Model set to Auto, harder requests can use Inkling. Deep replies can take several minutes. Model choices override routing.")
           .font(.caption).foregroundStyle(muted)
       }
+      Toggle("Auto docs by default", isOn: Binding(
+        get: { s.autoDocsDefault }, set: { s.setAutoDocsDefault($0) }))
+        .help("Use relevant bundled references in chats that follow your default.")
       Text(
-        "Auto checks supported examples in new chats. Direct uses a short prompt. Pick a specialist for detailed instructions or a model to bypass the checks. Choices reset when you switch chats. “Quick answer” can use the lighter model. Find docs searches the bundled references without a model."
+        "Auto checks supported examples in new chats. Direct uses a short prompt. Model and Auto docs overrides are saved per chat. Find docs searches the bundled references without a model."
       )
       Picker("Specialist", selection: $s.role) {
         ForEach(Session.roles, id: \.self) { Text($0).tag($0) }

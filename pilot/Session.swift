@@ -21,6 +21,16 @@ struct Conversation: Identifiable, Codable {
   var document = ""
   var title: String { String((turns.first?.question ?? "New conversation").prefix(65)) }
 }
+private struct ChatResponseChoices: Codable, Equatable {
+  var model: String?
+  var autoDocs: Bool?
+}
+
+private struct ResponseDefaults: Codable, Equatable {
+  var autoDocs = false
+  var chats: [String: ChatResponseChoices] = [:]
+}
+
 struct Request: Encodable {
   let question, role: String
   var model: String
@@ -101,12 +111,13 @@ func checkThermalBudget() -> Bool {
   @Published var selected: UUID?
   @Published var draft = ""
   @Published var role = "Auto"
-  @Published var model = "Auto"
+  @Published private(set) var model = "Auto"
   @Published var busy = false
   @Published var status = "Ready"
   @Published var notice = ""
   @Published var style = ""
-  @Published var referenceNotes = false
+  @Published private(set) var referenceNotes = false
+  @Published private(set) var autoDocsDefault = false
   @Published var learning = "Standard"
   @Published var deepRouting = false
   @Published var repository: RepositorySnapshot?
@@ -125,6 +136,8 @@ func checkThermalBudget() -> Bool {
   var started = Date()
   var initialSwap: UInt64?
   private var pending: Request?
+  private var responseDefaults = ResponseDefaults()
+  private var draftResponseChoices = ChatResponseChoices()
   var switching = false
   private var turnClock = 0.0
   private var progressClock = 0.0
@@ -145,6 +158,7 @@ func checkThermalBudget() -> Bool {
   var current: Conversation? { chats.first { $0.id == selected } }
   var index: Int? { chats.firstIndex { $0.id == selected } }
   static let learningModes = ["Standard", "Guided", "Concise"]
+  private static let models = ["Auto", "oss-native", "inkling", "9b", "7b"]
   static let roles = [
     "Auto", "General", "Learn", "Design", "Debug", "Review", "Code", "Plan", "Document",
     "Find docs",
@@ -174,13 +188,20 @@ func checkThermalBudget() -> Bool {
     #if SMOKE
       root = ProcessInfo.processInfo.environment["FORGE_SMOKE_ROOT"]
         .map { URL(fileURLWithPath: $0, isDirectory: true) } ?? regularRoot
-      stored = FileManager.default.temporaryDirectory.appendingPathComponent(
-        "ForgeQA-" + UUID().uuidString
-      ).appendingPathComponent("sessions.json")
+      let temp = FileManager.default.temporaryDirectory
+      let requested = ProcessInfo.processInfo.environment["FORGE_SMOKE_PROFILE"]
+        .map { URL(fileURLWithPath: $0, isDirectory: true).resolvingSymlinksInPath() }
+      let temporaryRoot = temp.resolvingSymlinksInPath().path + "/"
+      let profile = requested.flatMap { url in
+        url.path.hasPrefix(temporaryRoot) && url.lastPathComponent.hasPrefix("ForgeQA-")
+          ? url : nil
+      } ?? temp.appendingPathComponent("ForgeQA-" + UUID().uuidString)
+      stored = profile.appendingPathComponent("sessions.json")
     #else
       root = regularRoot
       stored = root.appendingPathComponent("Personal/sessions.json")
     #endif
+    loadResponseDefaults()
     load()
     loadLearning()
     loadRouting()
@@ -194,6 +215,81 @@ func checkThermalBudget() -> Bool {
   private var routingURL: URL {
     stored.deletingLastPathComponent().appendingPathComponent("routing.json")
   }
+  private var responseDefaultsURL: URL {
+    stored.deletingLastPathComponent().appendingPathComponent("reply-preferences.json")
+  }
+  private var replyChoices: ChatResponseChoices {
+    if let selected { return responseDefaults.chats[selected.uuidString] ?? ChatResponseChoices() }
+    return draftResponseChoices
+  }
+  var hasReferenceNotesOverride: Bool { replyChoices.autoDocs != nil }
+
+  private func loadResponseDefaults() {
+    if let data = try? Data(contentsOf: responseDefaultsURL),
+      let value = try? JSONDecoder().decode(ResponseDefaults.self, from: data)
+    {
+      responseDefaults = value
+      autoDocsDefault = value.autoDocs
+    }
+    applyReplyChoices()
+  }
+  private func applyReplyChoices() {
+    let choices = replyChoices
+    model = choices.model.flatMap { Self.models.contains($0) ? $0 : nil } ?? "Auto"
+    referenceNotes = choices.autoDocs ?? autoDocsDefault
+  }
+  @discardableResult
+  private func saveResponseDefaults(_ value: ResponseDefaults) -> Bool {
+    guard value != responseDefaults else { return true }
+    do {
+      try JSONEncoder().encode(value).write(to: responseDefaultsURL, options: .atomic)
+      try FileManager.default.setAttributes(
+        [.posixPermissions: 0o600], ofItemAtPath: responseDefaultsURL.path)
+      responseDefaults = value
+      autoDocsDefault = value.autoDocs
+      return true
+    } catch {
+      notice = "Could not save local response preferences."
+      return false
+    }
+  }
+  private func saveChatChoices(_ choices: ChatResponseChoices, for id: UUID) -> Bool {
+    var value = responseDefaults
+    value.chats[id.uuidString] = choices == ChatResponseChoices() ? nil : choices
+    return saveResponseDefaults(value)
+  }
+  private func updateReplyChoices(_ update: (inout ChatResponseChoices) -> Void) {
+    guard !busy else { return }
+    var choices = replyChoices
+    update(&choices)
+    if let selected {
+      guard saveChatChoices(choices, for: selected) else { return }
+    } else {
+      draftResponseChoices = choices
+    }
+    applyReplyChoices()
+  }
+  func setAutoDocsDefault(_ enabled: Bool) {
+    guard !busy else { return }
+    var value = responseDefaults
+    value.autoDocs = enabled
+    guard saveResponseDefaults(value) else { return }
+    referenceNotes = replyChoices.autoDocs ?? autoDocsDefault
+  }
+  func setReferenceNotes(_ enabled: Bool?) {
+    updateReplyChoices { $0.autoDocs = enabled }
+  }
+  func setModel(_ key: String) {
+    guard Self.models.contains(key) else { return }
+    updateReplyChoices { $0.model = key == "Auto" ? nil : key }
+  }
+  private func selectCreatedChat(_ id: UUID) {
+    if selected == nil { _ = saveChatChoices(draftResponseChoices, for: id) }
+    draftResponseChoices = ChatResponseChoices()
+    selected = id
+    applyReplyChoices()
+  }
+
   func loadRouting() {
     if let data = try? Data(contentsOf: routingURL),
       let enabled = try? JSONDecoder().decode(Bool.self, from: data)
@@ -236,8 +332,7 @@ func checkThermalBudget() -> Bool {
     if current == nil || current?.turns.isEmpty == false {
       let chat = Conversation()
       chats.insert(chat, at: 0)
-      selected = chat.id
-      referenceNotes = false
+      selectCreatedChat(chat.id)
     }
     repository = snapshot
     repositoryEvidence = [:]
@@ -257,6 +352,7 @@ func checkThermalBudget() -> Bool {
       guard FileManager.default.fileExists(atPath: stored.path) else { return }
       chats = try JSONDecoder().decode([Conversation].self, from: Data(contentsOf: stored))
       selected = chats.first?.id
+      applyReplyChoices()
     } catch {
       failedStore = true
       notice =
@@ -280,15 +376,16 @@ func checkThermalBudget() -> Bool {
     selected = id
     draft = ""
     style = ""
-    referenceNotes = false
+    draftResponseChoices = ChatResponseChoices()
+    applyReplyChoices()
     role = "Auto"
-    model = "Auto"
     notice = ""
   }
   func remove(_ id: UUID) {
     guard !busy else { return }
     chats.removeAll { $0.id == id }
     if selected == id { choose(nil) }
+    _ = saveChatChoices(ChatResponseChoices(), for: id)
     save()
   }
   func attach(_ url: URL) {
@@ -336,8 +433,7 @@ func checkThermalBudget() -> Bool {
         repositoryEvidence = [:]
         let chat = Conversation()
         chats.insert(chat, at: 0)
-        selected = chat.id
-        referenceNotes = false
+        selectCreatedChat(chat.id)
       }
       guard let i = index else { return }
       chats[i].filename = name
@@ -371,7 +467,8 @@ func checkThermalBudget() -> Bool {
     }
     initialSwap = swap
     notice = ""
-    var chat = index.map { chats.remove(at: $0) } ?? Conversation()
+    let existing = index
+    var chat = existing.map { chats.remove(at: $0) } ?? Conversation()
     let history = chat.turns.filter { $0.complete }.suffix(7).map { [$0.question, $0.answer] }
     let source = role == "Find docs" ? nil : repository?.files
     let req = Request(
@@ -382,7 +479,7 @@ func checkThermalBudget() -> Bool {
     chat.turns.append(Turn(question: q))
     chat.updated = Date()
     chats.insert(chat, at: 0)
-    selected = chat.id
+    if existing == nil { selectCreatedChat(chat.id) }
     save()
     draft = ""
     busy = true

@@ -56,6 +56,11 @@ import SwiftUI
     report("render " + s.stored.deletingLastPathComponent().path)
   }
   let dir = s.stored.deletingLastPathComponent()
+  if let phase = CommandLine.arguments.first(where: { $0.hasPrefix("--prefs-") }) {
+    await runPreferenceSmoke(s, phase: phase)
+    NSApp.terminate(nil)
+    return
+  }
   let file = dir.appendingPathComponent("manual.md")
   try! "api_key: fake".write(to: file, atomically: true, encoding: .utf8)
   s.attach(file)
@@ -141,10 +146,10 @@ import SwiftUI
     let saved = try! String(contentsOf: s.stored, encoding: .utf8)
     check(!saved.contains("snapshot-only canary"), "source omitted from stored snapshot")
     let repositoryChat = s.current?.id
-    s.referenceNotes = true
+    s.setReferenceNotes(true)
     s.attach(file)
     check(s.current?.id != repositoryChat && !s.referenceNotes, "new attachment scope")
-    s.referenceNotes = true
+    s.setReferenceNotes(true)
     s.choose(nil)
     check(
       s.repository == nil && s.repositoryEvidence.isEmpty && s.learning == "Guided"
@@ -201,7 +206,7 @@ import SwiftUI
         "history")
       check(second.model == first.model && second.answer.contains("31"), "remember")
       s.choose(nil)
-      s.model = "7b"
+      s.setModel("7b")
       let forced = await ask("Define a queue in a few words.", "override")
       check(forced.model.contains("7B"), "switch")
       s.choose(nil)
@@ -221,7 +226,7 @@ import SwiftUI
   }
   for i in 0..<10 {
     s.choose(nil)
-    s.model = "9b"
+    s.setModel("9b")
     _ = await ask("Give only the next integer after \(i).", "cold")
     if i < 9 { s.release() }
   }
@@ -236,12 +241,12 @@ import SwiftUI
   ]
   for q in questions {
     s.choose(nil)
-    s.model = "9b"
+    s.setModel("9b")
     _ = await ask(q + " One short sentence.", "warm")
   }
   for _ in 0..<10 {
     s.choose(nil)
-    s.model = "9b"
+    s.setModel("9b")
     s.draft = "Write a very detailed 50-step guide to unit testing."
     s.send()
     while s.busy && s.firstVisible == nil { await pause(0.03) }
@@ -260,7 +265,7 @@ import SwiftUI
   s.draft = ""
   _ = await ask("And South? Cite the line.", "followup")
   s.choose(nil)
-  s.model = "7b"
+  s.setModel("7b")
   s.role = "Code"
   let forced = await ask("Write one line of Python that doubles n.", "override")
   check(forced.role == "Code" && forced.model.contains("7B"), "manual switch")
@@ -277,4 +282,115 @@ import SwiftUI
   report("idle \(Date().timeIntervalSince(t))")
   report("complete")
   NSApp.terminate(nil)
+}
+
+@MainActor private func runPreferenceSmoke(_ session: Session, phase: String) async {
+  func check(_ result: Bool, _ name: String) {
+    guard result else {
+      print("FAILED preferences " + name + " " + session.notice)
+      fflush(stdout)
+      session.release()
+      exit(1)
+    }
+  }
+  let directory = session.stored.deletingLastPathComponent()
+  check(directory.path.contains("/ForgeQA-"), "isolated profile")
+  check(session.repository == nil && session.current?.document.isEmpty != false, "no automatic sources")
+  let arithmetic = "Compute (12 + 6) // 3"
+  let definition = "What is grounding?"
+  func ask(_ question: String) async -> Turn {
+    session.draft = question
+    session.send()
+    while session.busy { await pause(0.05) }
+    check(session.current?.turns.last?.complete == true, "completed synthetic turn")
+    return session.current!.turns.last!
+  }
+  switch phase {
+  case "--prefs-seed":
+    check(session.chats.isEmpty && !session.referenceNotes && !session.deepRouting
+          && session.learning == "Standard", "fresh profile defaults")
+    session.role = "Learn"
+    session.setAutoDocsDefault(true)
+    session.setRouting(true)
+    session.setLearning("Guided")
+    check(session.role == "Learn", "personal defaults leave specialist alone")
+    session.role = "Auto"
+    let checked = await ask(arithmetic)
+    check(checked.role == "Local check" && checked.answer.hasPrefix("Result: 6\n")
+          && session.resident.isEmpty, "local verification takes precedence")
+    let first = session.current!.id
+    session.setModel("oss-native")
+    session.setReferenceNotes(false)
+    session.choose(nil)
+    check(session.model == "Auto" && session.referenceNotes && session.learning == "Guided"
+          && session.deepRouting, "new chat inherits all defaults")
+    let clarified = await ask(definition)
+    check(clarified.role == "Clarification" && session.resident.isEmpty, "model-free clarification")
+    let second = session.current!.id
+    session.choose(first)
+    check(session.model == "oss-native" && !session.referenceNotes
+          && session.hasReferenceNotesOverride, "returning to explicit overrides")
+    session.choose(second)
+    check(session.model == "Auto" && session.referenceNotes
+          && !session.hasReferenceNotesOverride, "returning to inherited defaults")
+    let files = ["learning.json", "routing.json", "reply-preferences.json"]
+    for name in files {
+      let attrs = try! FileManager.default.attributesOfItem(
+        atPath: directory.appendingPathComponent(name).path)
+      check((attrs[.posixPermissions] as? Int) == 0o600, "owner-only preference file")
+    }
+  case "--prefs-relaunch":
+    check(session.chats.count == 2 && session.current?.turns.last?.question == definition,
+          "history loaded after real relaunch")
+    check(session.autoDocsDefault && session.referenceNotes && session.deepRouting
+          && session.learning == "Guided" && session.model == "Auto", "all defaults after relaunch")
+    guard let first = session.chats.first(where: { $0.turns.first?.question == arithmetic }) else {
+      check(false, "previous chat exists")
+      return
+    }
+    session.choose(first.id)
+    check(!session.referenceNotes && session.model == "oss-native", "both overrides after relaunch")
+    let manual = await ask("Design a distributed migration with rollback in one short sentence.")
+    check(manual.model.contains("GPT-OSS") && manual.routing?.contains("Manual model") == true,
+          "manual model overrides deep routing")
+    session.choose(nil)
+    let receipt = session.root.appendingPathComponent("Runtime/deep-inkling/verified-inkling.json")
+    let real = session.home.appendingPathComponent(
+      "Library/Application Support/AgentForge/Runtime/deep-inkling/verified-inkling.json")
+    check(receipt.resolvingSymlinksInPath() != real.resolvingSymlinksInPath(), "disposable weights")
+    let missing = receipt.appendingPathExtension("preferences-smoke")
+    try! FileManager.default.moveItem(at: receipt, to: missing)
+    let fallback = await ask(
+      "Design a production migration with rollback for a SQLite WAL SQLITE_BUSY_SNAPSHOT failure. Give one short recommendation.")
+    try! FileManager.default.moveItem(at: missing, to: receipt)
+    check(fallback.model.contains("GPT-OSS") && fallback.routing?.contains("unavailable") == true,
+          "missing Inkling explicitly uses local GPT-OSS")
+    check(fallback.sources?.contains("sqlite-wal") == true, "Auto docs supplied bundled SQLite evidence")
+    session.setReferenceNotes(false)
+    session.setAutoDocsDefault(false)
+    session.setReferenceNotes(true)
+    check(!session.autoDocsDefault && session.referenceNotes, "explicit docs can override disabled default")
+    session.setReferenceNotes(nil)
+    check(!session.referenceNotes && !session.hasReferenceNotesOverride, "reset to personal default")
+    session.choose(first.id)
+    session.setModel("Auto")
+    session.setRouting(false)
+    session.setLearning("Concise")
+    session.choose(nil)
+    check(session.model == "Auto" && !session.referenceNotes, "new chat respects later disable")
+  case "--prefs-disabled":
+    check(!session.autoDocsDefault && !session.referenceNotes && !session.deepRouting
+          && session.learning == "Concise", "later opt-outs survive another relaunch")
+    guard let first = session.chats.first(where: { $0.turns.first?.question == arithmetic }) else {
+      check(false, "previous chat exists")
+      return
+    }
+    session.choose(first.id)
+    check(session.model == "Auto" && !session.referenceNotes, "manual model reset persists")
+  default:
+    check(false, "unknown preference test phase")
+  }
+  session.release()
+  print("PREFERENCES passed " + phase)
+  fflush(stdout)
 }
