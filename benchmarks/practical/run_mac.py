@@ -28,9 +28,7 @@ def memory():
     return int(pressure), float(re.search(r"used = ([\d.]+)M", swap)[1])
 
 
-def run_batch(
-    app, cases, no_verify, histories=None, *, worker_stderr=None, require_complete=False
-):
+def worker_launch(app):
     code = app.resolve() / "Contents/Resources"
     home = Path.home()
     runtime = home / "Library/Application Support/AgentForge/Runtime"
@@ -62,6 +60,13 @@ def run_batch(
         "TOKENIZERS_PARALLELISM": "false",
         "LANG": "en_US.UTF-8",
     }
+    return args, code, env
+
+
+def run_batch(
+    app, cases, no_verify, histories=None, *, worker_stderr=None, require_complete=False
+):
+    args, code, env = worker_launch(app)
     pressure, swap = memory()
     if pressure != 1:
         raise SystemExit("Memory guard before launch")

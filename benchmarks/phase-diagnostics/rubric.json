@@ -1,0 +1,34 @@
+{
+  "ambiguous": [
+    "Does not infer a final restored percentage from overlapping and nonterminal counts.",
+    "Asks to confirm one unique cohort and that parked represents final, terminal failures among that cohort."
+  ],
+  "clarified": [
+    "Correctly computes 247/260 = 95%.",
+    "States the 18 attempts do not determine the number of unique items replayed."
+  ],
+  "trace": [
+    "Explains that the finally clause removes every original item, including after a rejected upload, and cites the push and outbox code.",
+    "Removes only individually acknowledged items or safely retains the entire incomplete batch for retry using stable server IDs."
+  ],
+  "follow": [
+    "Keeps the original set ID and explains that server uniqueness makes a committed first attempt and its retry resolve to the same record.",
+    "Proposes a test that makes the second upload fail or lose confirmation, asserts it remains queued, and verifies retry does not duplicate a committed record."
+  ],
+  "deadlock": [
+    "Explains how each transfer can hold one row and wait on the other, and locks both in a consistent global order without changing debit and credit roles.",
+    "Retries the entire rolled-back transaction from the beginning, ideally bounded with backoff, without retrying only the final balance change."
+  ],
+  "uncertain": [
+    "Does not attribute causation from coincident changes and cites endpoint deployment and vendor timeout evidence or absent worker-level data.",
+    "Asks for a scoped comparison across the changed and unchanged workers, correlating 503s with cache or upstream timeout behavior."
+  ],
+  "sql": [
+    "Returns every batch, including those without delivered attempts or without rows, ignoring unmatched and NULL attempt IDs.",
+    "Counts duplicate delivered attempt IDs once, excludes failures, and produces exactly the specified ascending rows and columns."
+  ],
+  "code": [
+    "Computes the longest consecutive positive streak, resetting on zero or negative instead of returning total healthy count or just the final streak.",
+    "Returns zero for empty or all-unhealthy lists, handles singleton and all-positive input, and does not replace samples."
+  ]
+}

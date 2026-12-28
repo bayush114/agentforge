@@ -1,0 +1,45 @@
+[
+  {
+    "id": "ambiguous",
+    "thread": "recovery",
+    "question": "quick sanity check pls. status thing says '260 opened / 18 replays / 13 parked'. i need % ultimately restored for the incident update. parked could still be worked tomorrow & maybe counts overlap. tell me what i can say now and what to confirm first. two sentences max."
+  },
+  {
+    "id": "clarified",
+    "thread": "recovery",
+    "question": "Confirmed: one cohort of 260 unique items, all closed now. The 13 parked items are terminal failures and every other item recovered. The 18 are replay attempts and may include repeated attempts for one item. Give the final recovery rate and whether we can infer the number of unique items replayed."
+  },
+  {
+    "id": "trace",
+    "thread": "sync",
+    "question": "This synthetic app queues completed offline sets. Why can a later failed upload cause an unacknowledged set to vanish from the retry queue? Trace it across both files, cite exact attachment lines and propose the smallest repair that preserves retry safety.",
+    "files": {
+      "src/push.ts": "import { pending, removeAll } from './outbox';\nexport async function push(api) {\n  const items = await pending();\n  try {\n    for (const item of items) {\n      await api.put('/sets/' + item.id, item);\n    }\n  } finally {\n    await removeAll(items.map(item => item.id));\n  }\n}\n",
+      "src/outbox.ts": "export async function pending() {\n  return db.list('outbox');\n}\nexport async function removeAll(ids) {\n  for (const id of ids) await db.remove('outbox', id);\n}\n// The server uses a unique set ID and retries replace the same record.\n"
+    }
+  },
+  {
+    "id": "follow",
+    "thread": "sync",
+    "question": "Suppose the server committed a set but the response was lost. With the repair, should the client mint a new set ID on retry? Explain the outcome of a retry and one test that would expose losing the second unacknowledged item. Cite the file behavior if relevant."
+  },
+  {
+    "id": "deadlock",
+    "question": "A transfer service runs X→Y and Y→X concurrently. Each transaction locks its source account row first, then its destination, then changes both balances. The database aborts a deadlock victim and rolls its whole transaction back. Explain the most likely wait cycle, a minimal ordering change that preserves transfer direction, and what should be retried. Under 80 words."
+  },
+  {
+    "id": "uncertain",
+    "question": "Did switching the cache endpoint cause the 503s? Use the evidence in the attached report. State what remains unknown, cite the actual lines, and name one targeted comparison that would distinguish the two visible candidate causes.",
+    "files": {
+      "incident.log": "10:00 Deployment enabled a new cache endpoint for two of four workers.\n10:04 503 rate rose in the aggregate dashboard.\n10:04 The upstream vendor reported elevated timeout rates.\n10:08 Aggregate 503 rate recovered.\nWorker-level 503 counts and upstream calls are absent from this export.\n"
+    }
+  },
+  {
+    "id": "sql",
+    "question": "SQLite has CTEs batches(id) and deliveries(batch_id, attempt_id, outcome). Give every batch id plus delivered_count, the count of distinct non-NULL attempt_id values with outcome = 'delivered' for that batch. Include batches with zero qualifying rows; ignore deliveries with no matching batch. Sort by id ascending. Return only one fenced SQL SELECT and do not redefine the CTEs."
+  },
+  {
+    "id": "code",
+    "question": "The Python list samples is already bound and contains integer health readings. A positive sample means healthy, and zero or negative ends a streak. Find the longest consecutive healthy streak anywhere in the list. It is 0 for empty input. Return only a fenced Python snippet ending with the result as its final expression. Use assignments, arithmetic, comparisons, and for/if. No imports, functions, while, break, top-level I/O, or reassignment of samples."
+  }
+]
