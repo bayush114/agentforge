@@ -46,7 +46,12 @@ def main():
     with (diagnostic.open("x") if diagnostic else nullcontext()) as raw_errors:
         while cases:
             cases = run_batch(
-                options.bundle, cases, True, histories, worker_stderr=raw_errors
+                options.bundle,
+                cases,
+                True,
+                histories,
+                worker_stderr=raw_errors,
+                require_complete=options.screen,
             )
 
 

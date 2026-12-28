@@ -8,7 +8,7 @@ Use an Apple Silicon Mac, the installed signed AgentForge 2.4.1 release and its 
 
 Create a private temporary assets directory with the verified model under the filename specified in the lock. For LiteRT-LM, unpack only the verified Apple Silicon API wheel into `lite-vendor`. GPU inference specifies the read-only `:nocache` option and the model's documented demand-paged embeddings, with a 6,144-token engine context.
 
-For GGUF, stage the pinned b13723 libraries in `gguf-engine/llama-b13723`. Rebuild the existing [bridge](../../pilot/inference.cpp) in the disposable assets directory using the pinned [headers](../../pilot/native.lock.json) and the same compiler and linker settings as [setup_native.py](../../pilot/setup_native.py). Change only the staged copy's `opts.n_gpu_layers = -1;` to `opts.n_gpu_layers = cpu_experts ? 24 : 28;`. Sign the resulting `gguf-engine/inference.dylib` locally. Inkling uses CPU-mapped expert tensors. Both GGUF trials reuse the compact 6,144-token Q8 cache profile. These profiles favor admission headroom. They are not estimates of maximum model throughput.
+For GGUF, stage the pinned b13723 libraries in `gguf-engine/llama-b13723`. Rebuild the existing [bridge](../../pilot/inference.cpp) in the disposable assets directory using the pinned [headers](../../pilot/native.lock.json) and the same compiler and linker settings as [setup_native.py](../../pilot/setup_native.py). Change only the staged copy's `opts.n_gpu_layers = -1;` to `opts.n_gpu_layers = cpu_experts ? 24 : 28;`. Sign the resulting `gguf-engine/inference.dylib` locally. Inkling uses CPU-mapped expert tensors. Its pinned template uses Transformers training-mask tags. The adapter preserves their whitespace and body with a Jinja pass-through block for inference. Both GGUF trials reuse the compact 6,144-token Q8 cache profile. These profiles favor admission headroom. They are not estimates of maximum model throughput.
 
 ```sh
 study="$PWD/benchmarks/expanded-mac"
@@ -17,7 +17,7 @@ python3 -BI "$study/run.py" "$installed" > baseline.jsonl 2> baseline.stats
 
 bash "$study/stage_trial.sh" qwen4 /absolute/path/to/verified-assets /absolute/path/to/new/Trial.app
 python3 -BI "$study/run.py" /absolute/path/to/new/Trial.app --screen > screen.jsonl 2> screen.stats
-# Continue only if the public regression answer is complete and the Mac remains healthy.
+# Continue only if the visible answer is plausible and the Mac remains healthy.
 python3 -BI "$study/run.py" /absolute/path/to/new/Trial.app > candidate.jsonl 2> candidate.stats
 python3 -BI "$study/behavior.py" baseline.jsonl
 python3 -BI "$study/behavior.py" candidate.jsonl

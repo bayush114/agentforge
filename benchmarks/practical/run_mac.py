@@ -28,7 +28,9 @@ def memory():
     return int(pressure), float(re.search(r"used = ([\d.]+)M", swap)[1])
 
 
-def run_batch(app, cases, no_verify, histories=None, *, worker_stderr=None):
+def run_batch(
+    app, cases, no_verify, histories=None, *, worker_stderr=None, require_complete=False
+):
     code = app.resolve() / "Contents/Resources"
     home = Path.home()
     runtime = home / "Library/Application Support/AgentForge/Runtime"
@@ -149,6 +151,12 @@ def run_batch(app, cases, no_verify, histories=None, *, worker_stderr=None):
                     and row["answer"].strip()
                 ):
                     histories[thread].append([req["question"], row["answer"]])
+                if require_complete and (
+                    row["stop"] != "complete" or not row["answer"].strip()
+                ):
+                    raise SystemExit(
+                        f"Incomplete screen at {case['id']}. Keep partial results."
+                    )
                 if row["stop"] == "timeout":
                     return cases[position + 1 :]
                 if row["stop"] not in {"complete", "length"}:

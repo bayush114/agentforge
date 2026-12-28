@@ -1,22 +1,47 @@
 """Check the model channel boundaries and the held-out fixture runner."""
 
+import io
 import runpy
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 STUDY = Path(__file__).resolve().parents[1] / "benchmarks/expanded-mac"
 TRIAL = runpy.run_path(str(STUDY / "trial_worker.py"))
 BEHAVIOR = runpy.run_path(str(STUDY / "behavior.py"))
 
 TOOL = runpy.run_path(str(STUDY / "tool_probe.py"))
+RUN = runpy.run_path(str(STUDY / "run.py"))
 
 
 class ExpandedStudy(unittest.TestCase):
+    def test_screen_without_visible_answer_fails(self):
+        batch = RUN["run_batch"]
+        worker = MagicMock()
+        worker.stdout = io.StringIO('{"done": true, "count": 3, "limit": false}\n')
+        worker.__enter__.return_value = worker
+        with (
+            patch.dict(batch.__globals__, memory=lambda: (1, 0)),
+            patch.object(batch.__globals__["subprocess"], "Popen", return_value=worker),
+            redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()),
+            self.assertRaisesRegex(SystemExit, "Incomplete screen"),
+        ):
+            batch(Path("/tmp/study.app"), [{"id": "screen"}], True, require_complete=True)
+
     def test_aider_reports_only_visible_model_text(self):
         visible = TOOL["aider_visible"]
         self.assertEqual(visible("► **THINKING**\nprivate\n► **ANSWER**\nresult"), "result")
         self.assertEqual(visible("status\n<think>private"), "status")
         self.assertEqual(visible("► **THINKING**\nprivate"), "")
+
+    def test_inkling_preserves_jinja_body_and_whitespace_controls(self):
+        normalize = TRIAL["inkling_template"]
+        self.assertEqual(
+            normalize("{%- generation -%}{{- text -}}{%- endgeneration -%}"),
+            "{%- if true -%}{{- text -}}{%- endif -%}",
+        )
 
     def test_hidden_text_is_dropped_until_documented_gguf_channel_marker(self):
         qwen = TRIAL["TextChannel"]("qwen38", "<think>")

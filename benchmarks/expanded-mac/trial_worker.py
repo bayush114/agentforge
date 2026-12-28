@@ -45,6 +45,14 @@ class TextChannel:
         return token if self.visible else ""
 
 
+def inkling_template(source):
+    # Transformers uses these tags to mark assistant spans for training masks.
+    # Preserve rendered bytes and whitespace when Jinja renders text for inference.
+    return source.replace("{%- generation -%}", "{%- if true -%}").replace(
+        "{%- endgeneration -%}", "{%- endif -%}"
+    )
+
+
 class GgufTrial(native.Native):
     def __init__(self, profile):
         if profile == "inkling":
@@ -53,6 +61,8 @@ class GgufTrial(native.Native):
         super().__init__("gem-compact", CODE / "trial-engine")
         self.profile = profile
         self.bos = ""
+        if profile == "inkling":
+            self.template = inkling_template(self.template)
 
     def encode(self, messages):
         # Only the disposable worker changes the template thinking option.
